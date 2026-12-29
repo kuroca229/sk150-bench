@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SK150 PRO/C BENCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* warna yang bisa diubah dari tombol Warna; --white = Surface */
+  --paper:#ECECEC; --accent:#C8C8C8; --white:#FFFFFF; --ink:#111111; --cv:#111111; --ci:#7A7A7A;
+  --accent-deep:color-mix(in srgb, var(--accent) 70%, var(--ink));
+  --accent-soft:color-mix(in srgb, var(--accent) 25%, var(--white));
+  --muted:color-mix(in srgb, var(--ink) 70%, var(--white));
+  --on-accent:#14131A;
+  --ok:#8BE0B0; --warn:#FFD66B; --bad:#FF8A7A; --bad-text:#B3261E;
+  --sh:var(--ink);                                   /* warna bayangan keras */
+  --ln:color-mix(in srgb, var(--ink) 12%, transparent);
+  --ln2:color-mix(in srgb, var(--accent) 34%, transparent);
+  --shadow:4px 4px 0 var(--sh);
+  --display:'Bangers', Impact, 'Arial Narrow', sans-serif;
+  --body:'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0; color:var(--ink); font-family:var(--body); font-weight:500; line-height:1.35;
+  background:var(--paper);
+  padding:16px; min-height:100vh;
+}
+.wrap{max-width:1440px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:.06em;margin:0;line-height:1.1}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:800}
+.card{background:var(--white);border:3px solid var(--ink);border-radius:10px;box-shadow:var(--shadow);padding:14px;margin-bottom:18px;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tag{display:inline-block;background:var(--accent);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--sh);padding:3px 14px 1px;transform:rotate(-1.2deg);font-size:1.3rem}
+
+button,input,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;background:var(--white);border:2.5px solid var(--ink);border-radius:7px;box-shadow:3px 3px 0 var(--sh);padding:7px 12px;font-weight:700;min-height:38px}
+button:hover:not(:disabled){background:var(--accent-soft)}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--sh)}
+button:disabled{cursor:not-allowed;opacity:.45}
+button.primary{background:var(--accent)}
+button.primary:hover:not(:disabled){background:color-mix(in srgb, var(--accent) 80%, var(--white))}
+button.danger{background:var(--bad)}
+button.on{background:var(--ink);color:var(--white)}
+button.on:hover:not(:disabled){background:color-mix(in srgb, var(--ink) 87%, var(--white))}
+input,select{background:var(--white);border:2.5px solid var(--ink);border-radius:7px;padding:6px 8px;min-height:38px;min-width:0;font-weight:700}
+:focus-visible{outline:3px solid var(--accent-deep);outline-offset:2px}
+
+/* top bar */
+header.card{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;
+  background:var(--white) repeating-linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, var(--accent) 13%, transparent) 22px 25px)}
+.brand h1{font-size:2.1rem}
+.brand small{display:block;font-family:var(--mono);font-size:.7rem;font-weight:700}
+.conn{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-left:auto}
+.field{display:flex;flex-direction:column;gap:2px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.field input,.field select{font-family:var(--mono);font-size:.9rem;text-transform:none}
+#slave{width:80px}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:100%;border-top:2.5px dashed var(--ink);padding-top:10px;font-size:.82rem;font-weight:700}
+.led{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);background:var(--white);vertical-align:-1px;margin-right:4px}
+.led.tx.lit{background:var(--warn)} .led.rx.lit{background:var(--ok)}
+.pill{border:2.5px solid var(--ink);border-radius:999px;padding:2px 12px;background:var(--white)}
+.pill.ok{background:var(--ok)} .pill.warn{background:var(--warn)} .pill.bad{background:var(--bad)}
+.banner{border:3px solid var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:18px;font-weight:700;background:var(--warn);box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.banner.bad{background:var(--bad)}
+
+/* tombol ikon di pojok kanan atas */
+header.card{position:relative;padding-right:100px}
+.corner{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+button.icon{display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;box-shadow:2px 2px 0 var(--sh)}
+button.icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fs-out{display:none}
+#fsBtn.on .fs-in{display:none}
+#fsBtn.on .fs-out{display:block}
+#fsBtn.on{background:var(--white);color:var(--ink)}
+
+/* layout */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto 1fr;column-gap:20px;
+  grid-template-areas:"basis side" "chart side" "log side"}
+#basis{grid-area:basis}#chartCard{grid-area:chart}#logCard{grid-area:log;align-self:start}#side{grid-area:side;min-width:0}
+@media (max-width:1060px){
+  .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"basis" "side" "chart" "log"}
+  .conn{margin-left:0}
+}
+
+/* readouts */
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{font-family:var(--display);letter-spacing:.07em;font-size:1.15rem;border:2.5px solid var(--ink);border-radius:7px;padding:2px 12px 0;background:var(--white);min-width:56px;text-align:center}
+.badge.cv{background:var(--accent)} .badge.cc{background:var(--warn)} .badge.on{background:var(--ok)} .badge.off{background:var(--white)} .badge.prot{background:var(--bad)}
+.big-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.tile{container-type:inline-size;border:3px solid var(--ink);border-radius:9px;padding:8px 10px;min-width:0;background:var(--paper)}
+.tile .lbl{font-size:.74rem;font-weight:700;text-transform:uppercase}
+.tile .val{display:flex;align-items:baseline;gap:.25em;white-space:nowrap}
+.tile.big .val{font-size:clamp(1.4rem,22cqi,4.4rem);line-height:1.15}
+.tile.big .unit{font-size:.4em}
+.tile.v{background:var(--accent)} .tile.i{background:var(--accent-soft)} .tile.p{background:var(--ink);color:var(--white)}
+.small-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.small-grid .val{font-size:min(1.7rem,12.5cqi)}
+.small-grid .unit{font-size:.6em}
+@media (max-width:560px){
+  body{padding:10px}
+  .big-grid{grid-template-columns:1fr}
+  .tile.big .val{font-size:min(3.6rem,19cqi)}
+  .small-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.stale .tile .val{opacity:.3}
+
+/* controls */
+.setbox{margin-bottom:14px}
+.setbox label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.85rem;margin-bottom:4px}
+.setbox label span:last-child{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px}
+.setrow input{font-family:var(--mono);font-size:1.9rem;font-weight:800;text-align:right;width:100%}
+.setrow input.dirty{background:var(--warn)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.steps button{font-family:var(--mono);font-size:.78rem;padding:4px 2px;min-height:32px}
+#powerBtn{width:100%;font-family:var(--display);letter-spacing:.08em;font-size:2.1rem;min-height:72px;border-width:3.5px;box-shadow:5px 5px 0 var(--sh)}
+#powerBtn.is-on{background:var(--ok)}
+.hint{font-size:.76rem;color:var(--muted);margin:8px 0 0}
+
+/* data shortcuts */
+.datagrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.datagrid button{padding:6px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:52px}
+.datagrid b{font-family:var(--display);font-weight:400;letter-spacing:.06em;font-size:1.05rem}
+.datagrid small{font-family:var(--mono);font-size:.68rem;font-weight:700}
+.datagrid button.active{background:var(--accent)}
+
+/* utility */
+.util{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.seg button{font-family:var(--mono);padding:4px 0}
+.seg button.active{background:var(--accent)}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row .field{flex:1}
+.sub{font-size:.74rem;font-weight:700;text-transform:uppercase;margin:12px 0 5px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* chart */
+.chart-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.modes{display:inline-flex;margin-right:4px}
+.modes button{border-radius:0}
+.modes button:first-child{border-radius:7px 0 0 7px}
+.modes button:last-child{border-radius:0 7px 7px 0;border-left:0}
+.modes button.active,.modes button.active:hover:not(:disabled){background:var(--accent);color:var(--on-accent)}
+.legend-wrap{container-type:inline-size}
+.legend{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 12px;font-weight:700;font-size:.82rem;margin-bottom:6px}
+.keys{display:grid;grid-template-columns:max-content max-content;align-items:center;gap:3px 8px;justify-self:start}
+.key{display:contents}
+.legend .keys select{font-size:.72rem;font-weight:700;padding:0 4px;min-height:22px;height:22px;width:auto;border-width:2px;border-radius:6px;box-shadow:none}
+.keys span{white-space:nowrap}
+.keys em{font-style:normal}
+#chartRead{display:flex;gap:14px;justify-content:center;white-space:nowrap;font-size:.95rem;border:2.5px solid var(--ink);border-radius:8px;padding:2px 14px;background:var(--white)}
+#chartStats{justify-self:end;text-align:right;font-size:.7rem;font-weight:500;line-height:1.3;white-space:nowrap}
+#chartStats b{font-weight:800}
+#chartRead:empty{visibility:hidden}
+#chartRead:empty::before{content:"\00a0"}
+.rv{color:var(--cv)} .ri{color:var(--ci)}
+@container (max-width:1080px){ .keys em{display:none} }
+@container (max-width:600px){ .legend{grid-template-columns:minmax(0,1fr);justify-items:center} .keys{justify-self:center} #chartStats{justify-self:center;text-align:center} }
+#chartTip{position:absolute;left:0;top:0;z-index:2;pointer-events:none;white-space:nowrap;font-size:.68rem;line-height:1.3;text-align:right;background:var(--white);border:2px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 var(--sh);padding:2px 6px}
+.legend i{display:inline-block;width:26px;height:6px;margin-right:6px;vertical-align:middle;border-radius:3px}
+.chart-box{position:relative;height:300px;border:2.5px solid var(--ink);border-radius:8px;background:var(--paper)}
+#chart{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* log */
+details summary{cursor:pointer;font-family:var(--display);letter-spacing:.06em;font-size:1.25rem}
+#log{font-family:var(--mono);font-size:.72rem;background:#14131A;border:2px solid var(--ink);color:#EDEBFF;border-radius:8px;padding:10px;height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin-top:10px}
+#log .rx{color:var(--ok)} #log .err{color:var(--bad)} #log .info{color:var(--warn)}
+.log-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:.82rem;font-weight:700}
+
+/* modal */
+dialog{border:3.5px solid var(--ink);border-radius:12px;box-shadow:8px 8px 0 var(--sh);padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100vh - 24px);background:var(--paper);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(20,19,26,.55)}
+.m-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--accent);border-bottom:3px solid var(--ink)}
+.m-head h2{font-size:2.2rem}
+.m-body{overflow:auto;padding:10px 14px;min-height:0}
+.m-foot{border-top:3px solid var(--ink);padding:12px 14px;background:var(--white)}
+.m-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.m-actions button{font-family:var(--display);font-weight:400;letter-spacing:.07em;font-size:1.3rem;min-height:56px;line-height:1}
+.m-actions button small{display:block;font-family:var(--body);font-size:.68rem;font-weight:700;letter-spacing:0;margin-top:3px}
+#mMsg{font-size:.82rem;font-weight:700;margin:0 0 10px;min-height:1.3em}
+.grp-row{display:grid;grid-template-columns:minmax(78px,1fr) minmax(0,1.15fr) minmax(0,1.75fr);gap:8px;align-items:center;padding:5px 0;border-bottom:2px dashed color-mix(in srgb, var(--ink) 25%, transparent)}
+.grp-row.head{font-size:.72rem;font-weight:700;text-transform:uppercase;border-bottom:2.5px solid var(--ink)}
+.grp-row .name{font-family:var(--mono);font-weight:800;font-size:.82rem}
+.grp-row .name small{display:block;font-weight:500;color:var(--muted)}
+.cur{font-family:var(--mono);font-weight:800;font-size:.95rem;background:var(--accent-soft);border:2px solid var(--ink);border-radius:6px;padding:6px 8px;text-align:right;overflow-wrap:anywhere}
+.new{display:flex;gap:6px;min-width:0}
+.new input{width:100%;font-family:var(--mono);text-align:right}
+.new input.changed{background:var(--warn)}
+.new input.invalid{background:var(--bad)}
+.new input:disabled{background:color-mix(in srgb, var(--ink) 8%, var(--white));color:var(--muted)}
+.new .tog{flex:0 0 58px;padding:4px 0;box-shadow:2px 2px 0 var(--sh)}
+.new .tog.wide{flex:1}
+@media (max-width:480px){
+  .m-body{padding:8px 10px}
+  .grp-row{grid-template-columns:62px minmax(0,1fr) minmax(0,1.7fr);gap:6px}
+  .grp-row.head{font-size:.6rem}
+  .grp-row .name small{font-size:.66rem}
+  .cur{font-size:.82rem;padding:6px 5px}
+  .new{gap:4px}
+  .new input{font-size:.85rem;padding:6px 4px}
+  .new .tog{flex-basis:42px;font-size:.78rem}
+}
+#confirmDlg{width:min(420px,calc(100vw - 20px))}
+#confirmDlg .m-body p{margin:6px 0}
+#profDlg{width:min(420px,calc(100vw - 20px))}
+body.compact #profDlg .m-body .field{display:flex}           /* tampilan ringkas menyembunyikan .field */
+
+.mlabel{display:none;font-family:var(--mono);font-weight:800;font-size:.95rem}
+.grp-row.second{display:none}
+@media (min-width:900px){
+  #grpDlg{width:min(1000px,calc(100vw - 24px))}
+  #mRows{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+  .grp-row.second{display:grid}
+}
+
+/* ===== Mode Ringkas: satu layar untuk OBS, diskalakan mengikuti ukuran jendela ===== */
+body.compact{padding:0;height:100vh;min-height:0;overflow:hidden}
+body.compact .wrap{position:fixed;left:0;top:0;margin:0;max-width:none;padding:10px 14px 14px 10px;display:flex;flex-direction:column;transform-origin:0 0}
+@media (max-width:560px){
+  header.card{padding-right:14px}
+  .brand{width:100%;padding-right:86px}
+  .brand h1{font-size:1.65rem}
+}
+body.compact header.card{flex:none;flex-wrap:nowrap;gap:14px;padding:6px 96px 6px 12px;margin-bottom:10px}
+body.compact .corner{top:50%;transform:translateY(-50%)}
+body.compact button.icon{width:32px;height:32px}
+body.compact .brand h1{font-size:1.5rem;white-space:nowrap}
+body.compact :is(.brand small,.field,#portName,#cntCrc,#cntTo,.status span:has(>#cntCrc),.status span:has(>#cntTo),.num#cntTx,.num#cntRx,.hint,#cardDev,#logCard){display:none}
+body.compact .status{order:1;width:auto;border:0;padding:0;flex-wrap:nowrap;white-space:nowrap}
+body.compact .conn{order:2;margin-left:auto;flex-wrap:nowrap;white-space:nowrap}
+body.compact .conn button{min-height:32px;padding:3px 10px;font-size:.85rem}
+body.compact .banner{flex:none;margin-bottom:10px;padding:6px 12px;font-size:.85rem}
+body.compact .layout{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"basis side" "chart side";column-gap:16px}
+body.compact .card{padding:10px 12px}
+body.compact .card-head{margin-bottom:8px}
+body.compact .tag{font-size:1.05rem}
+body.compact #basis{margin-bottom:12px}
+body.compact .big-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+body.compact .tile{padding:4px 8px}
+body.compact .tile.big .val{font-size:clamp(1.4rem,22cqi,4.2rem)}
+body.compact .small-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+body.compact .small-grid .lbl{font-size:.62rem;white-space:nowrap;overflow:hidden}
+body.compact .small-grid .val{font-size:min(1.35rem,15cqi)}
+body.compact #chartCard{display:flex;flex-direction:column;min-height:0;margin:0}
+body.compact #chartCard .legend{margin-bottom:4px}
+body.compact .chart-box{flex:1;height:auto;min-height:0}
+body.compact .chart-tools :is(button,select){min-height:30px;padding:2px 9px;font-size:.82rem}
+body.compact #side{display:flex;flex-direction:column;gap:12px;min-height:0}
+body.compact #side .card{margin:0}
+body.compact #cardCtl{flex:1;display:flex;flex-direction:column;min-height:0}
+body.compact .setbox{margin-bottom:10px}
+body.compact .setrow input{font-size:1.7rem;min-height:44px;padding:2px 8px}
+body.compact .steps{margin-top:6px}
+body.compact .steps button{min-height:28px;padding:2px}
+body.compact #powerBtn{flex:1;min-height:54px}
+body.compact .datagrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+body.compact .datagrid button{min-height:34px;padding:2px;justify-content:center}
+body.compact .datagrid :is(b,small){display:none}
+body.compact .datagrid .mlabel{display:inline}
+
+/* teks di atas warna primary dan di atas warna status tetap terbaca di palet apa pun */
+.tag,button.primary,.badge.cv,.tile.v,.m-head,.datagrid button.active,.seg button.active{color:var(--on-accent)}
+.datagrid button.active:hover:not(:disabled),.seg button.active:hover:not(:disabled){background:var(--accent)}
+.badge.cc,.badge.on,.badge.prot,.pill.ok,.pill.warn,.pill.bad,.banner,.toast,button.danger,
+.setrow input.dirty,.new input.changed,.new input.invalid,#powerBtn.is-on{color:#14131A}
+button.danger:hover:not(:disabled){background:var(--bad)}
+
+/* panel warna */
+#colorDlg{width:min(640px,calc(100vw - 20px))}
+#colorDlg::backdrop{background:rgba(20,19,26,.2)}
+#cList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;padding:4px 4px 6px 0}
+.opt{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
+.opt .sub{margin:0}
+.opt.wide{display:block;margin-bottom:0}
+.opt.wide .sub{display:block;margin:2px 0 8px}
+@media (max-width:480px){.opt{grid-template-columns:1fr;gap:4px}}
+#colorDlg .m-head h2{font-size:1.7rem}
+#colorDlg .swatch{flex-basis:50px;height:50px}
+#colorDlg .m-foot{padding:9px 14px}
+#colorDlg .m-actions button{min-height:42px}
+#colorDlg .m-actions{grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+#colorDlg .m-actions button{font-size:1.12rem;padding-inline:6px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{min-height:34px;padding:3px 12px;font-size:.85rem;box-shadow:2px 2px 0 var(--sh)}
+.pick button[aria-pressed=true],.pick button[aria-pressed=true]:hover:not(:disabled){background:var(--accent);color:var(--on-accent)}
+@media (max-width:560px){#cList{grid-template-columns:1fr}}
+.crow{display:flex;gap:12px;align-items:center;min-width:0}
+.swatch{position:relative;flex:0 0 58px;height:58px;border:3px solid var(--ink);border-radius:13px;box-shadow:3px 3px 0 var(--accent-soft);display:grid;place-items:center;cursor:pointer}
+.swatch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;min-height:0}
+.swatch:focus-within{outline:3px solid var(--accent-deep);outline-offset:2px}
+.ccard{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:15px;box-shadow:4px 4px 0 var(--accent-soft);padding:6px 12px;background:var(--white)}
+.ccard div{flex:1;min-width:0;font-size:.74rem;font-weight:700}
+.ccard input{display:block;width:100%;border:0;padding:0;min-height:0;background:transparent;font-family:var(--mono);font-size:1.05rem;font-weight:800;text-transform:uppercase}
+.ccard label{cursor:pointer;line-height:0}
+.pen{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ccard .pen{color:var(--accent)}
+#cWarn{margin:10px 0 0;font-size:.82rem;font-weight:700;color:#14131A;background:var(--warn);border:2.5px solid var(--ink);border-radius:8px;padding:6px 10px}
+
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:10px;z-index:20;max-width:min(380px,calc(100vw - 28px));pointer-events:none}
+.toast{border:3px solid var(--ink);border-radius:9px;box-shadow:var(--shadow);padding:9px 13px;font-weight:700;background:var(--ok);font-size:.86rem}
+.toast.warn{background:var(--warn)} .toast.bad{background:var(--bad)}
+/* ===== Mode Charger (memakai skala satu layar) ===== */
+#chgStatus{grid-area:basis}#chgSetup{grid-area:side}
+body.charger.compact .layout{grid-template-columns:minmax(0,1fr) 380px}
+body.charger.compact #chgStatus{margin-bottom:12px}
+body.charger.compact #chgSetup{margin:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px}
+body.charger #chgSetup .card-head{margin:0}
+body.charger.compact #chgSetup .field{display:flex}
+.chg-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.chg-grid .field{min-width:0}
+.chg-grid :is(input,select){min-height:30px;padding:2px 8px;width:100%;font-family:var(--mono);font-size:.88rem;text-transform:none}
+.chg-wide{grid-column:1/-1}
+.chg-row{display:flex;gap:6px}
+.chg-row :is(input,select){flex:1;min-width:0}
+.chg-row button{min-height:30px;padding:1px 8px;font-family:var(--mono);font-size:.76rem;box-shadow:2px 2px 0 var(--sh)}
+#chPct{padding:0;border:0;min-height:22px;accent-color:var(--accent-deep)}
+#chSum{font-size:.74rem;font-weight:700;margin:0;min-height:2.6em}
+#chSum.bad{background:var(--bad);color:#14131A;border-radius:6px;padding:2px 8px}
+#chStartBtn{font-family:var(--display);font-weight:400;letter-spacing:.08em;font-size:1.7rem;min-height:52px;flex:1 0 auto;background:var(--ok);color:#14131A}
+#chStartBtn.danger{background:var(--bad)}
+.chg-level{margin:8px 0 4px}
+.chg-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.8rem;font-weight:700}
+.chg-head b{font-size:1.35rem}
+.chg-head small{color:var(--muted)}
+.chg-track{position:relative;margin:2px 0 0;padding:3px 0}
+.chg-bar{height:14px;border:2.5px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}
+#chBar{height:100%;width:0;background:var(--accent);transition:width .4s linear}
+#chKnob{position:absolute;top:50%;left:0;width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);background:var(--accent);transform:translate(0,-50%);transition:left .4s linear,transform .4s linear}
+.chg-track.full #chKnob{background:var(--ok)}
+.chg-track.full #chBar{background:var(--ok)}
+.chg-note{display:flex;justify-content:space-between;gap:12px;font-size:.76rem;font-weight:700}
+#chNote{margin:0}
+#chShare{white-space:nowrap;color:var(--muted)}
+#chCellV{font-size:.76rem;font-weight:700}
+#cText{white-space:pre-line}
+#polDlg,#alarmDlg{width:min(520px,calc(100vw - 20px))}
+#polDlg .m-body{font-size:.88rem}
+#polDlg pre{font-family:var(--mono);font-size:.72rem;background:var(--white);border:2px solid var(--ink);border-radius:8px;padding:8px;overflow:auto}
+#alarmDlg .m-head{animation:chgBlink .9s steps(1) infinite;justify-content:center;text-align:center}
+#alarmDlg .m-body{font-weight:700;text-align:center;font-size:1rem}
+#alarmDlg{animation:chgFrame .9s steps(1) infinite}
+@keyframes chgBlink{0%{background:var(--bad);color:#14131A}50%{background:var(--warn);color:#14131A}}
+@keyframes chgFrame{0%{box-shadow:0 0 0 10px var(--bad)}50%{box-shadow:0 0 0 10px var(--warn)}}
+
+/* ===== Latar ===== */
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#bg::before,#bg::after{content:"";position:absolute;inset:0}
+html[data-bg=dots] #bg{background:radial-gradient(var(--ln) 1.3px, transparent 1.7px) 0 0/11px 11px}
+html[data-bg=comic] #bg{background:linear-gradient(112deg, transparent 0 58%, var(--ln2) 58.2% 61%, transparent 61.2% 62.5%, var(--ln2) 62.7% 63.3%, transparent 63.5%)}
+html[data-bg=comic] #bg::before{background:repeating-conic-gradient(from 0deg at 100% 0, var(--ln) 0deg .5deg, transparent .5deg 2.1deg, var(--ln) 2.1deg 2.35deg, transparent 2.35deg 4.6deg);
+  -webkit-mask-image:radial-gradient(circle at 100% 0, transparent 12%, #000 30%, transparent 75%);mask-image:radial-gradient(circle at 100% 0, transparent 12%, #000 30%, transparent 75%)}
+html[data-bg=comic] #bg::after{background:radial-gradient(var(--ln2) 3px, transparent 3.6px) 0 0/13px 13px;
+  -webkit-mask-image:linear-gradient(32deg, #000, transparent 48%);mask-image:linear-gradient(32deg, #000, transparent 48%)}
+html[data-bg=speed] #bg::before{background:repeating-linear-gradient(-14deg, transparent 0 17px, var(--ln) 17px 19px, transparent 19px 41px, var(--ln2) 41px 46px, transparent 46px 73px);
+  -webkit-mask-image:linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000);mask-image:linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000)}
+html[data-bg=speed] #bg::after{background:repeating-linear-gradient(-14deg, transparent 0 97px, var(--ln) 97px 98px, transparent 98px 131px)}
+html[data-bg=focus] #bg::before{background:repeating-conic-gradient(at 50% 50%, var(--ink) 0deg .35deg, transparent .35deg 1.9deg, var(--ink) 1.9deg 2.8deg, transparent 2.8deg 5.3deg);opacity:.17;
+  -webkit-mask-image:radial-gradient(ellipse at center, transparent 38%, #000 74%);mask-image:radial-gradient(ellipse at center, transparent 38%, #000 74%)}
+html[data-bg=hatch] #bg::before{background:repeating-linear-gradient(45deg, transparent 0 7px, var(--ln) 7px 8.2px);
+  -webkit-mask-image:linear-gradient(160deg, #000, transparent 55%);mask-image:linear-gradient(160deg, #000, transparent 55%)}
+html[data-bg=hatch] #bg::after{background:repeating-linear-gradient(-45deg, transparent 0 7px, var(--ln) 7px 8.2px);
+  -webkit-mask-image:linear-gradient(340deg, #000, transparent 55%);mask-image:linear-gradient(340deg, #000, transparent 55%)}
+html[data-bg=splash] #bg::before{background:var(--ink);opacity:.11;-webkit-mask:var(--splash) 0 0/760px 760px;mask:var(--splash) 0 0/760px 760px}
+html[data-bg=splash] #bg::after{background:var(--accent);opacity:.24;-webkit-mask:var(--splash) 390px 300px/760px 760px;mask:var(--splash) 390px 300px/760px 760px}
+
+/* ===== Tema gelap: tinta manga (garis putih di kertas hitam) ===== */
+html[data-mode=dark]{color-scheme:dark;--bad-text:#FF9C8F;--sh:color-mix(in srgb, var(--accent) 62%, #000)}
+html[data-mode=dark] .tile.p{background-color:color-mix(in srgb, var(--accent) 16%, #000);color:var(--ink)}
+html[data-mode=dark] dialog::backdrop{background:rgba(0,0,0,.66)}
+
+/* ===== Panel tinta manga (kedua tema). CONSOLE HEX sengaja tanpa bingkai dan screentone. ===== */
+.card:where(:not(#logCard)){box-shadow:none;border-color:transparent;border-radius:0;border-image:var(--inkframe) 16 / 16px round}
+.card:where(:not(#logCard, header)){position:relative;isolation:isolate}
+.card:where(:not(#logCard, header))::before,.card:where(:not(#logCard, header))::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.card:where(:not(#logCard, header))::before{top:0;right:0;width:200px;height:96px;     /* screentone */
+  background:radial-gradient(color-mix(in srgb, var(--accent) 80%, var(--ink)) 1.7px, transparent 2.2px) 0 0/8px 8px;opacity:.65;
+  -webkit-mask-image:linear-gradient(222deg, #000, transparent 62%);mask-image:linear-gradient(222deg, #000, transparent 62%)}
+.card:where(:not(#logCard, header))::after{left:0;bottom:0;width:190px;height:78px;     /* garis kecepatan */
+  background:repeating-linear-gradient(-24deg, transparent 0 5px, color-mix(in srgb, var(--ink) 26%, transparent) 5px 6.2px, transparent 6.2px 11px);
+  -webkit-mask-image:linear-gradient(40deg, #000, transparent 58%);mask-image:linear-gradient(40deg, #000, transparent 58%)}
+.card:where(:not(#logCard)) .tag{background:var(--ink);color:var(--white);border:0;border-radius:0;padding:4px 18px 6px;transform:rotate(-1.6deg);
+  box-shadow:none;clip-path:polygon(0 14%, 97% 0, 100% 86%, 4% 100%, 1.5% 60%)}
+.card:where(:not(#logCard)) .tile{--tc:var(--paper);--dot:var(--ink);border-width:2.5px;border-radius:2px 11px 3px 10px / 10px 3px 11px 2px;
+  background-image:linear-gradient(252deg, transparent 0, var(--tc) 46%), radial-gradient(color-mix(in srgb, var(--dot) 26%, transparent) 1.3px, transparent 1.8px);
+  background-size:auto, 7px 7px}
+.card:where(:not(#logCard)) .tile.v{--tc:var(--accent)}
+.card:where(:not(#logCard)) .tile.i{--tc:var(--accent-soft)}
+.card:where(:not(#logCard)) .tile.p{--tc:var(--ink);--dot:var(--white)}
+html[data-mode=dark] .card .tile.p{--tc:color-mix(in srgb, var(--accent) 16%, #000);--dot:var(--ink)}
+/* goresan kuas pada tombol, isian, dan jendela pop-up */
+:where(.card:not(#logCard), dialog) button:not(:where(.seg button)){border-width:2px 3px 3.5px 2px;border-radius:3px 10px 4px 9px / 9px 4px 10px 3px}
+:where(.card:not(#logCard), dialog) input:not(:where([type=range],[type=checkbox],[type=color])),
+:where(.card:not(#logCard), dialog) select{border-width:2px 3px 3px 2px;border-radius:9px 3px 10px 2px / 3px 10px 2px 9px}
+.card #powerBtn{border-width:3px 5px 6px 3px;border-radius:4px 16px 5px 14px / 14px 5px 16px 4px}
+dialog{box-shadow:none;border:7px solid transparent;border-radius:0;border-image:var(--inkframe) 16 / 16px round}
+.m-head{position:relative;isolation:isolate}
+.m-head::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(color-mix(in srgb, var(--on-accent) 34%, transparent) 1.5px, transparent 2px) 0 0/8px 8px;
+  -webkit-mask-image:linear-gradient(255deg, #000, transparent 45%);mask-image:linear-gradient(255deg, #000, transparent 45%)}
+
+/* ===== Mode HP (Android): kontrol dan monitoring saja, tanpa Mode Charger dan Mode Ringkas ===== */
+html.hp :is(#chgBtn,#viewBtn){display:none}
+html.hp .field:has(#baud){display:none}
+html.hp #chart{touch-action:pan-y}
+@media (max-width:560px){
+  html.hp .conn{width:100%;margin-left:0}
+  html.hp .conn>button{flex:1}
+  html.hp .big-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+  html.hp .tile.p{grid-column:1/-1}
+  html.hp .tile.big .val{font-size:22cqi}
+  html.hp .tile.p .val{font-size:13cqi}
+  html.hp .small-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  html.hp .small-grid .lbl{font-size:.62rem}
+  /* urutan di layar tegak: angka, kontrol, grafik, lalu sisanya */
+  html.hp .layout{display:flex;flex-direction:column}
+  html.hp #side{display:contents}
+  html.hp #basis{order:1} html.hp #cardCtl{order:2} html.hp #chartCard{order:3}
+  html.hp #side>.card:not(#cardCtl){order:4} html.hp #logCard{order:5;align-self:stretch}
+}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<div class="wrap" id="wrap">
+
+<header class="card">
+  <div class="brand">
+    <h1>SK150 PRO/C BENCH</h1>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v28</small>
+  </div>
+  <div class="conn">
+    <button id="pickBtn" data-en="Select Port">Pilih Port</button>
+    <label class="field">Baudrate
+      <select id="baud">
+        <option>9600</option><option>14400</option><option>19200</option><option>38400</option>
+        <option>57600</option><option selected>115200</option>
+      </select>
+    </label>
+    <label class="field">Slave
+      <input id="slave" type="number" min="1" max="255" value="1">
+    </label>
+    <label class="field">Polling
+      <select id="pollRate">
+        <option value="200">200 ms</option><option value="300" selected>300 ms</option>
+        <option value="500">500 ms</option><option value="1000">1 s</option>
+      </select>
+    </label>
+    <button id="connectBtn" class="primary">Connect</button>
+    <button id="viewBtn" title="Tampilan satu layar untuk OBS" data-en-title="Single-screen view for OBS">Mode Ringkas</button>
+    <button id="chgBtn" title="Charger baterai dengan auto cut off" data-en-title="Battery charger with auto cut off">Mode Charger</button>
+  </div>
+  <div class="corner">
+    <button type="button" id="colorBtn" class="icon" title="Pengaturan" aria-label="Pengaturan" data-en-title="Settings" data-en-aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.5h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7-2.6-.5v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7z"/><circle cx="12" cy="12.8" r="3.3"/></svg></button>
+    <button type="button" id="fsBtn" class="icon" title="Layar penuh" aria-label="Layar penuh"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+  </div>
+  <div class="status">
+    <span class="pill" id="connState">Disconnected</span>
+    <span id="portName">Port: belum dipilih</span>
+    <span><i class="led tx" id="ledTx"></i>TX <span class="num" id="cntTx">0</span></span>
+    <span><i class="led rx" id="ledRx"></i>RX <span class="num" id="cntRx">0</span></span>
+    <span>CRC error: <span class="num" id="cntCrc">0</span></span>
+    <span>Timeout: <span class="num" id="cntTo">0</span></span>
+  </div>
+</header>
+
+<div class="banner bad" id="noSerial" hidden data-en="This browser does not support the Web Serial API. Open it in desktop Chrome, Edge or Opera.">Browser ini tidak mendukung Web Serial API. Buka di Chrome, Edge, atau Opera versi desktop.</div>
+<div class="banner" id="diagBanner" role="status" hidden></div>
+<div class="banner" id="chBackupBanner" hidden>
+  <span data-en="Charger settings (V-SET, I-SET, protections) are still stored in the module.">Setelan charger (V-SET, I-SET, proteksi) masih ada di modul.</span>
+  <button id="chBackupBtn" data-en="Restore module settings">Pulihkan setelan modul</button>
+</div>
+<div class="banner bad" id="protBanner" hidden>
+  <span id="protText"></span>
+  <button id="protClear" data-en="Clear protection">Clear proteksi</button>
+</div>
+
+<main class="layout">
+  <section class="card" id="basis">
+    <div class="card-head">
+      <h2 class="tag">BASIS INFO</h2>
+      <div class="badges">
+        <span class="badge" id="bMode">CV/CC</span>
+        <span class="badge" id="bOut">OFF</span>
+        <span class="badge" id="bProt">—</span>
+      </div>
+    </div>
+    <div class="big-grid">
+      <div class="tile big v"><div class="lbl">Output Voltage</div><div class="val num"><span id="vout">--.--</span><span class="unit">V</span></div></div>
+      <div class="tile big i"><div class="lbl">Output Current</div><div class="val num"><span id="iout">-.---</span><span class="unit">A</span></div></div>
+      <div class="tile big p"><div class="lbl">Output Power</div><div class="val num"><span id="pout">---.-</span><span class="unit">W</span></div></div>
+    </div>
+    <div class="small-grid">
+      <div class="tile"><div class="lbl">Input Voltage</div><div class="val num"><span id="uin">--.--</span><span class="unit">V</span></div></div>
+      <div class="tile"><div class="lbl">Output Ah</div><div class="val num"><span id="ah">-.---</span><span class="unit">Ah</span></div></div>
+      <div class="tile"><div class="lbl">Output Wh</div><div class="val num"><span id="wh">-.---</span><span class="unit">Wh</span></div></div>
+      <div class="tile"><div class="lbl">Time</div><div class="val num"><span id="time">--:--:--</span></div></div>
+      <div class="tile"><div class="lbl" data-en="S-Temp (system)">S-Temp (sistem)</div><div class="val num"><span id="stemp">--.-</span><span class="unit tu">°C</span></div></div>
+      <div class="tile"><div class="lbl">P-Temp (probe)</div><div class="val num"><span id="ptemp">--.-</span><span class="unit tu">°C</span></div></div>
+    </div>
+    <p class="hint" id="devInfo">Model — · Firmware —</p>
+  </section>
+
+  <aside id="side">
+    <section class="card" id="cardCtl">
+      <div class="card-head"><h2 class="tag" data-en="CONTROL">KONTROL</h2></div>
+      <div class="setbox">
+        <label for="vset"><span>V-Set (0.50–40.00 V)</span><span id="vsetNow">modul: —</span></label>
+        <div class="setrow"><input id="vset" class="num" inputmode="decimal" autocomplete="off" placeholder="--.--" data-dev><button id="vsetBtn" class="primary" data-dev>SET</button></div>
+        <div class="steps" data-for="vset"><button data-step="-1" data-dev>−1</button><button data-step="-0.1" data-dev>−0.1</button><button data-step="0.1" data-dev>+0.1</button><button data-step="1" data-dev>+1</button></div>
+      </div>
+      <div class="setbox">
+        <label for="iset"><span>I-Set (0.000–8.000 A)</span><span id="isetNow">modul: —</span></label>
+        <div class="setrow"><input id="iset" class="num" inputmode="decimal" autocomplete="off" placeholder="-.---" data-dev><button id="isetBtn" class="primary" data-dev>SET</button></div>
+        <div class="steps" data-for="iset"><button data-step="-0.1" data-dev>−0.1</button><button data-step="-0.01" data-dev>−0.01</button><button data-step="0.01" data-dev>+0.01</button><button data-step="0.1" data-dev>+0.1</button></div>
+      </div>
+      <button id="powerBtn" data-dev>OUTPUT OFF</button>
+      <p class="hint" data-en="Yellow box = not sent yet. Press SET or Enter to send, Esc to cancel.">Kotak kuning = belum dikirim. Tekan SET atau Enter untuk mengirim, Esc untuk batal.</p>
+    </section>
+
+    <section class="card" id="cardData">
+      <div class="card-head"><h2 class="tag">SHORTCUT ARRAY</h2></div>
+      <div class="datagrid" id="datagrid"></div>
+      <p class="hint" data-en="Click to read and edit memory groups M0–M10.">Klik untuk membaca dan mengedit grup memori M0–M10.</p>
+    </section>
+
+    <section class="card" id="cardDev">
+      <div class="card-head"><h2 class="tag" data-en="DEVICE">PERANGKAT</h2></div>
+      <div class="util">
+        <button id="lockBtn" data-dev>Key Lock: —</button>
+        <button id="buzzBtn" data-dev>Buzzer: —</button>
+      </div>
+      <div class="sub">Backlight (0–5)</div>
+      <div class="seg" id="bled"></div>
+      <div class="sub">Sleep</div>
+      <div class="row">
+        <label class="field"><span data-en="Minutes (0 = off)">Menit (0 = mati)</span><input id="sleep" type="number" min="0" max="60" data-dev></label>
+        <button id="sleepBtn" data-dev>Set</button>
+      </div>
+      <div class="sub" data-en="Module commands">Perintah modul</div>
+      <div class="three">
+        <button id="zeroBtn" data-dev>Zero</button>
+        <button id="restoreBtn" class="danger" data-dev>Restore</button>
+        <button id="restartBtn" data-dev>Restart</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="card" id="chartCard">
+    <div class="card-head">
+      <h2 class="tag">LIVE V &amp; I</h2>
+      <span class="num" id="sps" title="Kecepatan pengambilan data V dan A" data-en-title="V and A sampling rate" style="margin-right:auto;font-size:.75rem"></span>
+      <div class="chart-tools">
+        <span class="modes" role="group" aria-label="Mode grafik">
+          <button id="modeNormal" title="Polling sesuai pilihan Polling, skala arus mulai 0–1 A" data-en-title="Polls at the Polling rate, current scale starts at 0–1 A">Normal</button>
+          <button id="modeDetail" title="Polling secepat mungkin, skala arus mulai 0–0,04 A" data-en-title="Polls as fast as possible, current scale starts at 0–0.04 A" data-en="Analysis">Analisis</button>
+        </span>
+        <select id="win" aria-label="Time window">
+          <option value="30">30 s</option><option value="60" selected>1 min</option>
+          <option value="300">5 min</option><option value="900">15 min</option>
+        </select>
+        <button id="pauseBtn">Pause</button>
+        <button id="exportBtn" title="Simpan data grafik sebagai file Excel (.xlsx)" data-en-title="Save the chart data as an Excel file (.xlsx)">Export Curve Data</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="legend-wrap"><div class="legend">
+      <div class="keys">
+        <div class="key"><span><i style="background:var(--cv)"></i>Voltage (V)<em>, left axis</em></span>
+          <select id="markV" aria-label="Batas segitiga tegangan" data-en-aria-label="Voltage marker threshold" title="Segitiga puncak/terendah muncul bila selisih Min–Max tegangan minimal sebesar ini. Off = tanpa segitiga." data-en-title="Peak/low triangles appear when the voltage Min–Max spread is at least this. Off = no triangles."><option value="0">▲ Off</option><option value="10" selected>▲ ≥ 10 mV</option><option value="20">▲ ≥ 20 mV</option><option value="50">▲ ≥ 50 mV</option><option value="100">▲ ≥ 100 mV</option><option value="200">▲ ≥ 200 mV</option><option value="500">▲ ≥ 500 mV</option><option value="1000">▲ ≥ 1000 mV</option></select></div>
+        <div class="key"><span><i style="background:var(--ci)"></i>Current (A)<em>, right axis</em></span>
+          <select id="markI" aria-label="Batas segitiga arus" data-en-aria-label="Current marker threshold" title="Segitiga puncak/terendah muncul bila selisih Min–Max arus minimal sebesar ini. Off = tanpa segitiga." data-en-title="Peak/low triangles appear when the current Min–Max spread is at least this. Off = no triangles."><option value="0">▲ Off</option><option value="1" selected>▲ ≥ 1 mA</option><option value="2">▲ ≥ 2 mA</option><option value="3">▲ ≥ 3 mA</option><option value="5">▲ ≥ 5 mA</option><option value="10">▲ ≥ 10 mA</option><option value="20">▲ ≥ 20 mA</option><option value="50">▲ ≥ 50 mA</option><option value="100">▲ ≥ 100 mA</option><option value="500">▲ ≥ 500 mA</option></select></div>
+      </div>
+      <div class="num" id="chartRead"></div>
+      <div class="num" id="chartStats"></div>
+    </div></div>
+    <div class="chart-box"><canvas id="chart"></canvas><div class="num" id="chartTip" hidden></div></div>
+  </section>
+
+  <section class="card" id="chgStatus" hidden>
+    <div class="card-head"><h2 class="tag">CHARGER</h2><div class="badges"><span class="badge" id="chState">SIAP</span></div></div>
+    <div class="big-grid">
+      <div class="tile big v"><div class="lbl"><span data-en="Battery voltage">Tegangan baterai</span> <span id="chCellV"></span></div><div class="val num"><span id="chV">--.--</span><span class="unit">V</span></div></div>
+      <div class="tile big i"><div class="lbl" data-en="Charge current">Arus charge</div><div class="val num"><span id="chI">-.---</span><span class="unit">A</span></div></div>
+      <div class="tile big p"><div class="lbl" data-en="Added this session">Masuk sesi ini</div><div class="val num"><span id="chQ">0</span><span class="unit">mAh</span></div></div>
+    </div>
+    <div class="small-grid">
+      <div class="tile"><div class="lbl">Target</div><div class="val num" id="chTarget">—</div></div>
+      <div class="tile"><div class="lbl" data-en="Power">Daya</div><div class="val num" id="chP">—</div></div>
+      <div class="tile"><div class="lbl" data-en="Time">Waktu</div><div class="val num" id="chTime">00:00:00</div></div>
+      <div class="tile"><div class="lbl" data-en="Probe temp">Suhu probe</div><div class="val num" id="chTempNow">—</div></div>
+      <div class="tile"><div class="lbl" data-en="Cut off current">Arus cut off</div><div class="val num" id="chTailNow">—</div></div>
+      <div class="tile" title="Hambatan baterai + kabel + sekring, diukur di awal pengisian" data-en-title="Resistance of battery + wires + fuse, measured early in the charge"><div class="lbl" data-en="Resistance">Hambatan</div><div class="val num" id="chR">—</div></div>
+    </div>
+    <div class="chg-level">
+      <div class="chg-head"><span><span id="chPctLabel">Baterai</span> <b class="num" id="chPctNow">—</b> <small data-en="estimate">perkiraan</small></span><span><span data-en="Peak">Puncak</span> <b class="num" id="chPctMax">100%</b></span></div>
+      <div class="chg-track" id="chTrack" role="progressbar" aria-label="Persentase baterai (perkiraan)" data-en-aria-label="Battery percentage (estimate)" aria-valuemin="0">
+        <div class="chg-bar"><div id="chBar"></div></div><i id="chKnob"></i>
+      </div>
+    </div>
+    <div class="chg-note"><p id="chNote" role="status"></p><span id="chShare"></span></div>
+  </section>
+
+  <section class="card" id="chgSetup" hidden>
+    <div class="card-head"><h2 class="tag" data-en="CHARGE SETTINGS">SETELAN CHARGE</h2></div>
+    <div class="chg-grid">
+      <div class="chg-row chg-wide"><select id="chProf" aria-label="Profil baterai" data-en-aria-label="Battery profile"></select><button type="button" id="chProfSave" data-en="Save">Simpan</button><button type="button" id="chProfDel" data-en="Delete">Hapus</button></div>
+      <label class="field"><span data-en="Cell count">Jumlah sel</span>
+        <select id="chCells"><option value="1" selected>1S</option><option value="2">2S</option><option value="3">3S</option><option value="4">4S</option><option value="5">5S</option><option value="6">6S</option><option value="7">7S</option><option value="8">8S</option><option value="9">9S</option><option value="custom">Custom</option></select></label>
+      <label class="field" id="chChemField"><span data-en="Battery type">Jenis baterai</span>
+        <select id="chChem"><option value="liion" selected>Li-ion 4.20 V</option><option value="lihv">LiHV 4.35 V</option><option value="lfp">LiFePO4 3.65 V</option></select></label>
+      <label class="field" id="chCustomField" hidden><span data-en="Full voltage (V)">Tegangan penuh (V)</span>
+        <input id="chCustom" inputmode="decimal" value="14.40"></label>
+      <label class="field"><span data-en="Capacity mAh (optional)">Kapasitas mAh (opsional)</span>
+        <input id="chCap" inputmode="numeric" placeholder="tidak diketahui" data-en-placeholder="unknown"></label>
+      <label class="field"><span data-en="Charge current (A)">Arus charge (A)</span>
+        <input id="chAmps" inputmode="decimal" value="0.50"></label>
+      <label class="field chg-wide">Auto cut off: <span id="chPctOut">100% (penuh)</span>
+        <input id="chPct" type="range" min="80" max="100" step="1" value="100"></label>
+      <label class="field"><span data-en="Cut off at current">Cut off saat arus</span>
+        <select id="chTail"><option value="5" data-en="5% of current">5% arus cas</option><option value="10" selected data-en="10% of current">10% arus cas</option><option value="20" data-en="20% of current">20% arus cas</option></select></label>
+      <label class="field"><span data-en="Max probe temp">Suhu probe maks</span>
+        <select id="chTemp"><option value="0">Off</option><option value="40">40 °C</option><option value="45" selected>45 °C</option><option value="50">50 °C</option><option value="60">60 °C</option></select></label>
+      <label class="field"><span data-en="Time limit (hours)">Batas waktu (jam)</span>
+        <input id="chHours" inputmode="decimal" placeholder="12"></label>
+      <label class="field"><span data-en="Alert sound">Suara notifikasi</span>
+        <span class="chg-row"><select id="chSound"><option value="on" selected data-en="On">Aktif</option><option value="off" data-en="Silent">Senyap</option></select><button type="button" id="chTest" data-en="Test">Tes</button></span></label>
+    </div>
+    <p id="chSum"></p>
+    <button id="chStartBtn">MULAI CHARGE</button>
+    <button id="chRestore" hidden data-en="Restore module settings">Pulihkan setelan modul</button>
+  </section>
+
+  <section class="card" id="logCard">
+    <details id="logBox">
+      <summary>CONSOLE HEX (TX / RX)</summary>
+      <div class="log-tools">
+        <label><input type="checkbox" id="logPoll"> <span data-en="Show polling">Tampilkan polling</span></label>
+        <button id="logCopy">Copy</button>
+        <button id="logClear">Clear</button>
+      </div>
+      <div id="log"></div>
+    </details>
+  </section>
+</main>
+</div>
+
+<dialog id="grpDlg" aria-labelledby="mTitle">
+  <div class="m-head">
+    <h2 id="mTitle">M0</h2>
+    <div style="display:flex;gap:8px"><button id="mReload" data-en="Reload">Baca ulang</button><button id="mClose" aria-label="Tutup" data-en-aria-label="Close">✕</button></div>
+  </div>
+  <div class="m-body">
+    <div id="mRows"></div>
+  </div>
+  <div class="m-foot">
+    <p id="mMsg" role="status"></p>
+    <div class="m-actions">
+      <button id="sureOut" data-en="Sure Out<small>Recall this group (0x001D)</small>">Sure Out<small>Panggil grup ini (0x001D)</small></button>
+      <button id="sureWrite" class="primary" data-en="Sure Write<small>Save the new values to the group</small>">Sure Write<small>Simpan nilai baru ke grup</small></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirmDlg">
+  <div class="m-head"><h2 id="cTitle" data-en="CONFIRM">KONFIRMASI</h2></div>
+  <div class="m-body"><p id="cText"></p></div>
+  <div class="m-foot"><div class="m-actions"><button id="cNo" data-en="Cancel">Batal</button><button id="cYes" class="danger" data-en="Continue">Lanjut</button></div></div>
+</dialog>
+
+<dialog id="colorDlg" aria-labelledby="colorTitle">
+  <div class="m-head"><h2 id="colorTitle" data-en="SETTINGS">PENGATURAN</h2><button id="colorClose" aria-label="Tutup" data-en-aria-label="Close">✕</button></div>
+  <div class="m-body">
+    <div class="opt"><span class="sub" data-en="Theme">Tema</span>
+      <div class="pick" id="themePick" role="group" aria-label="Tema" data-en-aria-label="Theme">
+        <button type="button" data-v="light" data-en="☀ Light">☀ Terang</button><button type="button" data-v="dark" data-en="☾ Ink dark">☾ Tinta gelap</button>
+      </div></div>
+    <div class="opt"><span class="sub" data-en="Language">Bahasa</span>
+      <div class="pick" id="langPick" role="group" aria-label="Bahasa" data-en-aria-label="Language">
+        <button type="button" data-v="id">Indonesia</button><button type="button" data-v="en">English</button>
+      </div></div>
+    <div class="opt"><span class="sub" data-en="Background">Latar</span>
+      <div class="pick" id="bgPick" role="group" aria-label="Latar" data-en-aria-label="Background"></div></div>
+    <div class="opt wide"><span class="sub" data-en="Custom colors (current theme)">Warna kustom (tema aktif)</span>
+      <div id="cList"></div></div>
+    <p id="cWarn" role="status" hidden></p>
+  </div>
+  <div class="m-foot"><div class="m-actions"><button id="colorReset" data-en="Reset colors">Reset warna</button><button id="wipeBtn" class="danger" data-en="Clear app data">Hapus data aplikasi</button><button id="colorDone" class="primary" data-en="Done">Selesai</button></div></div>
+</dialog>
+
+<dialog id="profDlg" aria-labelledby="profTitle">
+  <div class="m-head"><h2 id="profTitle" data-en="BATTERY PROFILE">PROFIL BATERAI</h2></div>
+  <form id="profForm">
+    <div class="m-body">
+      <label class="field"><span data-en="Profile name">Nama profil</span>
+        <input id="profName" maxlength="30" autocomplete="off" placeholder="mis. HP Samsung bekas" data-en-placeholder="e.g. used Samsung phone"></label>
+      <p id="profInfo"></p>
+    </div>
+    <div class="m-foot"><div class="m-actions"><button type="button" id="profNo" data-en="Cancel">Batal</button><button class="primary" data-en="Save">Simpan</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="polDlg" aria-labelledby="polTitle">
+  <div class="m-head"><h2 id="polTitle" data-en="DO NOT REVERSE IT!">JANGAN SAMPAI TERBALIK!</h2></div>
+  <div class="m-body">
+    <p data-en="<b>Check the battery polarity before connecting.</b> The SK150 output has no reverse battery protection: the diode on the output will short the battery. Connect the battery only while the output is OFF."><b>Periksa polaritas baterai sebelum menyambung.</b> Output SK150 tidak punya proteksi baterai terbalik: dioda di output akan menghubung singkat baterai. Sambungkan baterai hanya saat output OFF.</p>
+    <p data-en="<b>Recommended:</b> add reverse voltage protection, for example a fast fuse in the positive wire and a Schottky diode (e.g. MBR20100FCT) across the output terminals, or a relay / anti-reverse module."><b>Rekomendasi:</b> pasang rangkaian reverse voltage protection, misalnya sekring cepat di kabel positif dan dioda Schottky (contoh MBR20100FCT) di terminal output, atau relay / modul anti-reverse.</p>
+    <pre data-en="+OUT --+--[FUSE]----- (+) battery
+       | cathode
+     [Schottky]
+       | anode
+-OUT --+------------- (-) battery">+OUT --+--[SEKRING]-- (+) baterai
+       | katoda
+     [Schottky]
+       | anoda
+-OUT --+------------- (-) baterai</pre>
+    <p data-en="Batteries of 2S and up must have a BMS / balancing. Never leave charging unattended.">Baterai 2S ke atas wajib memakai BMS / balancing. Jangan tinggalkan pengisian tanpa pengawasan.</p>
+  </div>
+  <div class="m-foot"><div class="m-actions"><button id="polNo" data-en="Cancel">Batal</button><button id="polYes" class="primary" data-en="I understand">Saya mengerti</button></div></div>
+</dialog>
+
+<dialog id="alarmDlg" aria-labelledby="aTitle">
+  <div class="m-head"><h2 id="aTitle" data-en="REMOVE THE BATTERY NOW">SEGERA CABUT BATERAI</h2></div>
+  <div class="m-body"><p id="aText"></p></div>
+  <div class="m-foot"><div class="m-actions"><button id="aMute" data-en="Mute">Matikan suara</button><button id="aOk" class="primary" data-en="Battery removed">Baterai sudah dicabut</button></div></div>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   1. Konstanta & util
+   ========================================================= */
+const REG = {
+  VSET:0x00, ISET:0x01, VOUT:0x02, IOUT:0x03, POWER:0x04, UIN:0x05, AH:0x06, WH:0x08,
+  H:0x0A, M:0x0B, S:0x0C, TIN:0x0D, TEX:0x0E, LOCK:0x0F, PROTECT:0x10, CVCC:0x11, ONOFF:0x12,
+  FC:0x13, BLED:0x14, SLEEP:0x15, MODEL:0x16, VERSION:0x17, BUZZER:0x1C, EXTRACT:0x1D,
+  RESTORE:0x20, ZERO:0x21, RESET:0x2F
+};
+const POLL_QTY = 0x1F;                       // 0x0000..0x001E
+const GROUPS = 11;                           // M0..M10
+const groupBase = n => 0x0050 + n * 0x0010;
+const CLOSE_BIT_MEANS_OFF = false;           // Manual: S-O-CLOSE = flag "enable", bit=1 -> aktif. Ubah jika modul Anda terbalik.
+const PROTECT_NAMES = ['Normal','OVP','OCP','OPP','LVP','OAH','OHP','OTP','OEP','OWH','ICP','IVP'];
+
+const $ = id => document.getElementById(id);
+/* Dua bahasa: teks tetap memakai atribut data-en, teks dinamis memakai tr(Indonesia, Inggris). */
+let LANG = 'id';
+try { if (localStorage.getItem('sk150_lang') === 'en') LANG = 'en'; } catch {}
+const tr = (id, en) => LANG === 'en' ? en : id;
+function applyStatic(){
+  const en = LANG === 'en';
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.dataset.idText ??= el.innerHTML;
+    el.innerHTML = en ? el.dataset.en : el.dataset.idText;
+  });
+  for (const a of ['title', 'placeholder', 'aria-label'])
+    document.querySelectorAll(`[data-en-${a}]`).forEach(el => {
+      const keep = `data-id-${a}`;
+      if (!el.hasAttribute(keep)) el.setAttribute(keep, el.getAttribute(a) || '');
+      el.setAttribute(a, el.getAttribute(en ? `data-en-${a}` : keep));
+    });
+}
+/* Chrome memperlambat timer halaman menjadi 1x per detik saat jendela diminimalkan atau tertutup,
+   sehingga polling ikut melambat. Timer di Web Worker tidak terkena; setTimeout hanya cadangan. */
+const Timer = (() => {
+  const jobs = new Map(); let n = 0, w = null;
+  const run = id => { const j = jobs.get(id); if (j){ jobs.delete(id); j.fn(); } };
+  try {
+    const src = 'const t={};onmessage=e=>{const [id,ms]=e.data;if(ms<0){clearTimeout(t[id]);delete t[id]}' +
+                'else t[id]=setTimeout(()=>{delete t[id];postMessage(id)},ms)}';
+    w = new Worker(URL.createObjectURL(new Blob([src], { type:'text/javascript' })));
+    w.onmessage = e => run(e.data);
+    w.onerror = () => { w = null; for (const [id, j] of jobs) setTimeout(run, j.ms, id); };
+  } catch { w = null; }
+  return {
+    set(fn, ms){ const id = ++n; jobs.set(id, { fn, ms }); if (w) w.postMessage([id, ms]); else setTimeout(run, ms, id); return id; },
+    clear(id){ if (jobs.delete(id)) w?.postMessage([id, -1]); }
+  };
+})();
+const sleep = ms => new Promise(r => Timer.set(r, ms));
+const hex = a => Array.from(a, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+const u32 = (lo, hi) => hi * 65536 + lo;
+const s16 = v => v > 32767 ? v - 65536 : v;
+const pad = (n, w=2) => String(n).padStart(w,'0');
+
+/* =========================================================
+   2. Modbus-RTU: CRC16 dan frame
+   ========================================================= */
+function crc16(bytes){
+  let crc = 0xFFFF;
+  for (const b of bytes){
+    crc ^= b;
+    for (let i = 0; i < 8; i++) crc = (crc & 1) ? (crc >>> 1) ^ 0xA001 : crc >>> 1;
+  }
+  return crc;
+}
+const withCrc = body => { const c = crc16(body); return Uint8Array.from([...body, c & 0xFF, c >> 8]); };
+const hi = v => (v >> 8) & 0xFF, lo = v => v & 0xFF;
+const frameRead  = (slave, reg, qty) => withCrc([slave, 0x03, hi(reg), lo(reg), hi(qty), lo(qty)]);
+const frameWrite = (slave, reg, val) => withCrc([slave, 0x06, hi(reg), lo(reg), hi(val), lo(val)]);
+const frameMulti = (slave, reg, vals) =>
+  withCrc([slave, 0x10, hi(reg), lo(reg), hi(vals.length), lo(vals.length), vals.length * 2,
+           ...vals.flatMap(v => [hi(v), lo(v)])]);
+
+class CrcError extends Error { constructor(f){ super('CRC error'); this.frame = f; } }
+class TimeoutError extends Error { constructor(raw = []){ super(tr('Tidak ada respons (timeout)', 'No response (timeout)')); this.raw = raw; } }
+class ModbusException extends Error {
+  constructor(code){ super('Modbus exception 0x' + pad(code.toString(16))); this.code = code; }
+}
+
+/* Cari satu frame respons yang cocok dengan request di dalam buffer. null = belum lengkap. */
+function extractFrame(buf, req){
+  const slave = req[0], fc = req[1];
+  for (let i = 0; i + 1 < buf.length; i++){
+    if (buf[i] !== slave || (buf[i+1] !== fc && buf[i+1] !== (fc | 0x80))) continue;
+    let len;
+    if (buf[i+1] & 0x80) len = 5;
+    else if (fc === 0x03){
+      if (buf.length < i + 3) return null;
+      if (buf[i+2] !== ((req[4] << 8) | req[5]) * 2) continue;
+      len = 5 + buf[i+2];
+    } else len = 8;
+    if (buf.length < i + len) return null;
+    const f = Uint8Array.from(buf.slice(i, i + len));
+    if (crc16(f.subarray(0, len - 2)) !== (f[len-2] | (f[len-1] << 8))) throw new CrcError(f);
+    return f;
+  }
+  return null;
+}
+
+/* =========================================================
+   3. Transport: Web Serial
+   ========================================================= */
+class SerialTransport {
+  constructor(port, onLost){ this.port = port; this.onLost = onLost; this.buf = []; this.closing = false; }
+  async open(baudRate){
+    await this.port.open({ baudRate, dataBits:8, stopBits:1, parity:'none', flowControl:'none' });
+    this.loop = this.readLoop();
+  }
+  async readLoop(){
+    while (this.port.readable && !this.closing){
+      this.reader = this.port.readable.getReader();
+      try {
+        for (;;){
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          for (const b of value) this.buf.push(b);
+          this.wake?.();
+        }
+      } catch (e) { log('err', 'Serial read: ' + e.message); await sleep(50); }
+      finally { this.reader.releaseLock(); }
+    }
+    if (!this.closing) this.onLost();
+  }
+  async setSignals(on){
+    try { await this.port.setSignals({ dataTerminalReady:on, requestToSend:on }); } catch {}
+  }
+  async transact(req, timeout){
+    this.buf.length = 0;
+    const writer = this.port.writable.getWriter();
+    try { await writer.write(req); } finally { writer.releaseLock(); }
+    const end = performance.now() + timeout;
+    for (;;){
+      const f = extractFrame(this.buf, req);
+      if (f) return f;
+      const left = end - performance.now();
+      if (left <= 0 || this.closing) throw new TimeoutError(this.buf.slice());
+      await new Promise(res => {
+        const t = Timer.set(res, left);
+        this.wake = () => { Timer.clear(t); res(); };
+      });
+    }
+  }
+  async close(){
+    this.closing = true;
+    this.wake?.();
+    try { await this.reader?.cancel(); } catch {}
+    try { await this.loop; } catch {}
+    try { await this.port.close(); } catch {}
+  }
+}
+
+/* =========================================================
+   4. Antrean bus: satu frame di udara, jeda >= 3.5 karakter
+   ========================================================= */
+const Bus = {
+  io:null, queue:[], running:false, gap:5, slave:1, lastDone:0, epoch:0,
+  timeout:1000,                 // longgar karena Bluetooth SPP menambah latensi
+  rawBytes:0, echo:false,       // bahan diagnosa saat tidak ada balasan valid
+  stats:{ tx:0, rx:0, crc:0, to:0 },
+  submit(build, opts = {}){
+    if (!this.io) return Promise.reject(new Error(tr('Belum terhubung', 'Not connected')));
+    return new Promise((resolve, reject) => {
+      this.queue.push({ build, resolve, reject, prio:0, retries:1, poll:false, ...opts });
+      this.queue.sort((a, b) => b.prio - a.prio);       // sort stabil: FIFO per prioritas
+      this.pump();
+    });
+  },
+  maxQty:16,                    // teruji di SK150Pro; diturunkan otomatis bila modul diam
+  async read(reg, qty, opts){
+    const out = [];
+    for (let at = 0; at < qty; ){
+      const n = Math.min(this.maxQty, qty - at), start = reg + at;
+      const f = await this.submit(s => frameRead(s, start, n), opts);
+      for (let k = 0; k < n; k++) out.push((f[3+2*k] << 8) | f[4+2*k]);
+      at += n;
+    }
+    return out;
+  },
+  write(reg, val, opts = {}){ return this.submit(s => frameWrite(s, reg, val), { prio:2, ...opts }); },
+  async writeMulti(reg, vals, opts = {}){
+    for (let at = 0; at < vals.length; at += this.maxQty){
+      const part = vals.slice(at, at + this.maxQty), start = reg + at;
+      await this.submit(s => frameMulti(s, start, part), { prio:2, ...opts });
+    }
+  },
+  async pump(){
+    if (this.running) return;
+    this.running = true;
+    while (this.queue.length && this.io){
+      const job = this.queue.shift(), epoch = this.epoch, io = this.io;
+      const req = job.build(this.slave);
+      let result, error;
+      for (let a = 0; a <= job.retries; a++){
+        const wait = this.lastDone + this.gap - performance.now();
+        if (wait > 0) await sleep(wait);
+        if (epoch !== this.epoch){ error = new Error(tr('Terputus', 'Disconnected')); break; }
+        try {
+          this.stats.tx++; blink('ledTx'); if (!job.poll || $('logPoll').checked) log('tx', 'TX  ' + hex(req));
+          const f = await io.transact(req, job.timeout || this.timeout);
+          this.stats.rx++; blink('ledRx'); if (!job.poll || $('logPoll').checked) log('rx', 'RX  ' + hex(f));
+          if (f[1] & 0x80) throw new ModbusException(f[2]);
+          if (req[1] !== 0x03 && [2,3,4,5].some(k => f[k] !== req[k])) throw new Error(tr('Echo tulis tidak cocok', 'Write echo mismatch'));
+          result = f; error = null;
+        } catch (e) {
+          error = e;
+          if (e instanceof CrcError){ this.stats.crc++; log('err', 'CRC ' + hex(e.frame)); }
+          else if (e instanceof TimeoutError){
+            if (epoch === this.epoch){
+              this.stats.to++;
+              this.rawBytes += e.raw.length;
+              this.echo = e.raw.length >= req.length && req.every((b, k) => e.raw[k] === b);
+              log('err', e.raw.length ? tr('TIMEOUT, byte mentah diterima: ', 'TIMEOUT, raw bytes received: ') + hex(e.raw) : tr('TIMEOUT, 0 byte diterima', 'TIMEOUT, 0 bytes received'));
+            }
+          }
+          else log('err', e.message);
+        }
+        // Setelah timeout beri waktu agar balasan terlambat tidak dianggap jawaban frame berikutnya.
+        this.lastDone = performance.now() + (error instanceof TimeoutError ? 100 : 0);
+        showStats();
+        if (!error || error instanceof ModbusException) break;
+      }
+      error ? job.reject(error) : job.resolve(result);
+    }
+    this.running = false;
+  },
+  reset(){
+    this.epoch++;
+    this.queue.splice(0).forEach(j => j.reject(new Error(tr('Terputus', 'Disconnected'))));
+    this.io = null;
+  }
+};
+
+/* =========================================================
+   5. State & tampilan
+   ========================================================= */
+const S = {
+  mode:null, port:null, regs:null, powerScale:100,
+  fails:0, pollTimer:null, session:0, presets:[], activeGroup:null
+};
+// Manual SK150 Pro dan C: resolusi arus 0.001 A
+const iScale = () => 1000;
+const iDec = () => 3;
+const isOn = () => !!(S.regs && S.regs[REG.ONOFF]);
+
+function log(cls, text){
+  const box = $('log'), d = new Date(), line = document.createElement('div');
+  line.className = cls;
+  line.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(),3)}  ${text}`;
+  box.appendChild(line);
+  while (box.childElementCount > 300) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+function toast(msg, kind = ''){
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind; t.textContent = msg;
+  $('toasts').appendChild(t);
+  while ($('toasts').childElementCount > 4) $('toasts').firstChild.remove();
+  setTimeout(() => t.remove(), kind === 'bad' ? 6000 : 3500);
+}
+const blinkT = {};
+function blink(id){
+  $(id).classList.add('lit'); clearTimeout(blinkT[id]);
+  blinkT[id] = setTimeout(() => $(id).classList.remove('lit'), 90);
+}
+function showStats(){
+  $('cntTx').textContent = Bus.stats.tx; $('cntRx').textContent = Bus.stats.rx;
+  $('cntCrc').textContent = Bus.stats.crc; $('cntTo').textContent = Bus.stats.to;
+}
+const text = (id, v) => { $(id).textContent = v; };
+
+function setConnUI(){
+  const on = !!S.mode;
+  document.querySelectorAll('[data-dev]').forEach(el => el.disabled = !on || !S.regs);
+  document.querySelectorAll('#datagrid button').forEach(b => b.disabled = !on);
+  ['pickBtn','baud','slave'].forEach(id => $(id).disabled = on);
+  $('pickBtn').disabled = on || !navigator.serial;
+  $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
+  $('connectBtn').disabled = !on && !navigator.serial;
+  text('portName', 'Port: ' + (S.port ? portLabel(S.port) : tr('belum dipilih', 'not selected')));
+  const pill = $('connState');
+  const stale = on && S.fails >= 3;
+  pill.textContent = !on ? 'Disconnected' : stale ? tr('Tidak ada respons', 'No response') : 'Connected';
+  pill.className = 'pill ' + (!on ? '' : stale ? 'bad' : 'ok');
+  $('basis').classList.toggle('stale', stale);
+  showDiag(stale);
+}
+function showDiag(stale){
+  const box = $('diagBanner');
+  box.hidden = !stale;
+  if (box.hidden) return;
+  if (Bus.echo) box.textContent = tr('Loopback terdeteksi: perintah yang dikirim kembali utuh. Jalur PC → Bluetooth → JDY-31 bekerja. Lepas jumper TXD–RXD, sambungkan lagi ke modul, lalu periksa baud JDY-31 (harus 115200).', 'Loopback detected: the command came back unchanged. The PC → Bluetooth → JDY-31 path works. Remove the TXD–RXD jumper, reconnect to the module, then check the JDY-31 baud rate (must be 115200).');
+  else if (Bus.rawBytes) box.textContent = tr('Ada byte masuk, tetapi bukan balasan Modbus yang valid. Periksa baud JDY-31 (115200) dan slave address. Byte mentahnya ada di Console Hex.', 'Bytes arrive, but they are not a valid Modbus reply. Check the JDY-31 baud rate (115200) and the slave address. The raw bytes are in the Hex Console.');
+  else box.textContent = tr('Tidak ada satu byte pun diterima. Tutup WuzhiPower (atau klik Break), lalu Pilih Port dan ambil port yang sama dengan yang dipakai WuzhiPower (lihat nomor COM di sana). Aplikasi sedang mencoba ukuran baca lain secara otomatis; tunggu sekitar 20 detik.', 'Not a single byte received. Close WuzhiPower (or click Break), then Select Port and pick the same port WuzhiPower used (see its COM number). The app is trying other read sizes automatically; wait about 20 seconds.');
+}
+
+function blankReadouts(){
+  const v = { vout:'--.--', iout:'-.---', pout:'---.-', uin:'--.--', ah:'-.---', wh:'-.---', time:'--:--:--', stemp:'--.-', ptemp:'--.-' };
+  Object.entries(v).forEach(([k, x]) => text(k, x));
+  text('bMode','CV/CC'); $('bMode').className = 'badge';
+  text('bOut','—'); $('bOut').className = 'badge';
+  text('bProt','—'); $('bProt').className = 'badge';
+  text('vsetNow', tr('modul: —', 'module: —')); text('isetNow', tr('modul: —', 'module: —'));
+  text('devInfo','Model — · Firmware —');
+  text('lockBtn','Key Lock: —'); text('buzzBtn','Buzzer: —');
+  $('lockBtn').classList.remove('on'); $('buzzBtn').classList.remove('on');
+  $('protBanner').hidden = true;
+  text('powerBtn','OUTPUT —'); $('powerBtn').classList.remove('is-on');
+  ['vset','iset','sleep'].forEach(id => { $(id).value = ''; delete $(id).dataset.dirty; $(id).classList.remove('dirty'); });
+  document.querySelectorAll('#bled button').forEach(b => b.classList.remove('active'));
+}
+
+function syncInput(id, value){
+  const el = $(id);
+  if (!el.dataset.dirty && document.activeElement !== el) el.value = value;
+}
+
+/* Ubah register menjadi satu titik grafik/ekspor. */
+function toSample(r){
+  const v = r[REG.VOUT] / 100, i = r[REG.IOUT] / iScale(), raw = r[REG.POWER];
+  // Modul asli (firmware V1.00) memakai 2 desimal walau manual menulis 1. Skala dicocokkan
+  // dengan V x I, dan hanya diganti bila rasionya jelas (sekitar x10 atau x100).
+  if (v * i > 0.1 && raw > 0) {
+    const k = raw / (v * i);
+    if (k > 50 && k < 200) S.powerScale = 100; else if (k > 5 && k < 20) S.powerScale = 10;
+  }
+  return { t:Date.now(), v, i, p:raw / S.powerScale, uin:r[REG.UIN]/100, on:r[REG.ONOFF] ? 1 : 0, mode:r[REG.CVCC] ? 'CC' : 'CV' };
+}
+function render(r){
+  S.shownAt = performance.now();
+  const { v, i, p } = toSample(r);
+  text('vout', v.toFixed(2)); text('iout', i.toFixed(iDec())); text('pout', p.toFixed(S.powerScale === 10 ? 1 : 2));
+  text('uin', (r[REG.UIN]/100).toFixed(2));
+  text('ah', (u32(r[REG.AH], r[REG.AH+1])/1000).toFixed(3));
+  text('wh', (u32(r[REG.WH], r[REG.WH+1])/1000).toFixed(3));
+  text('time', `${pad(r[REG.H])}:${pad(r[REG.M])}:${pad(r[REG.S])}`);
+  const temp = x => s16(x) >= 8880 ? '---' : (s16(x)/10).toFixed(1);
+  text('stemp', temp(r[REG.TIN])); text('ptemp', temp(r[REG.TEX]));
+  document.querySelectorAll('.tu').forEach(e => e.textContent = r[REG.FC] ? '°F' : '°C');
+
+  const on = !!r[REG.ONOFF], cc = !!r[REG.CVCC], prot = r[REG.PROTECT];
+  text('bMode', cc ? 'CC' : 'CV'); $('bMode').className = 'badge ' + (cc ? 'cc' : 'cv');
+  text('bOut', on ? 'ON' : 'OFF'); $('bOut').className = 'badge ' + (on ? 'on' : 'off');
+  const name = PROTECT_NAMES[prot] || '?';
+  text('bProt', `${prot} · ${name}`); $('bProt').className = 'badge ' + (prot ? 'prot' : '');
+  $('protBanner').hidden = !prot;
+  if (prot) text('protText', tr(`Proteksi aktif: kode ${prot} (${name}). Periksa penyebabnya sebelum menyalakan output lagi.`, `Protection active: code ${prot} (${name}). Check the cause before turning the output on again.`));
+  text('powerBtn', on ? 'OUTPUT ON' : 'OUTPUT OFF'); $('powerBtn').classList.toggle('is-on', on);
+  $('powerBtn').setAttribute('aria-pressed', on);
+
+  const vs = (r[REG.VSET]/100).toFixed(2), is = (r[REG.ISET]/iScale()).toFixed(iDec());
+  text('vsetNow', `${tr('modul', 'module')}: ${vs} V`); text('isetNow', `${tr('modul', 'module')}: ${is} A`);
+  syncInput('vset', vs); syncInput('iset', is); syncInput('sleep', r[REG.SLEEP]);
+  text('lockBtn', 'Key Lock: ' + (r[REG.LOCK] ? 'ON' : 'OFF')); $('lockBtn').classList.toggle('on', !!r[REG.LOCK]);
+  text('buzzBtn', 'Buzzer: ' + (r[REG.BUZZER] ? 'ON' : 'OFF')); $('buzzBtn').classList.toggle('on', !!r[REG.BUZZER]);
+  document.querySelectorAll('#bled button').forEach((b, k) => b.classList.toggle('active', k === r[REG.BLED]));
+  text('devInfo', `Model ${r[REG.MODEL]} (0x${r[REG.MODEL].toString(16).toUpperCase()}) · Firmware V${(r[REG.VERSION]/100).toFixed(2)}`);
+}
+
+/* =========================================================
+   6. Polling & koneksi
+   ========================================================= */
+const FULL_EVERY = 1000;    // mode Analisis: status lengkap tiap 1 s, sisanya hanya VOUT, IOUT, POWER
+const FAST_TIMEOUT = 250;   // balasan V/I yang hilang cepat ditinggalkan agar grafik tidak berhenti lama
+async function pollOnce(session, fast){
+  if (!S.mode) return;
+  try {
+    if (fast && S.regs){
+      // Batas pendek hanya aman bila blok baca utuh: balasan 3 register yang terlambat tidak bisa
+      // tertukar dengan bacaan lain. Saat blok diperkecil (fallback) pakai batas normal.
+      const d = await Bus.read(REG.VOUT, 3, { poll:true, retries:0, timeout: Bus.maxQty >= 16 ? FAST_TIMEOUT : Bus.timeout });
+      if (session !== S.session) return;
+      S.regs.splice(REG.VOUT, 3, ...d); S.fails = 0; S.fastMiss = 0;
+      Chart.push(toSample(S.regs));
+      Charger.tick(S.regs);
+      if (performance.now() - S.shownAt > 200) render(S.regs);     // angka besar cukup 5x per detik
+      return;
+    }
+    S.fullAt = performance.now();
+    // Mode Analisis: bacaan lengkap juga cepat menyerah, kecuali bacaan sebelumnya sudah gagal.
+    const timeout = Chart.detail && S.regs && !S.fails && Bus.maxQty >= 16 ? FAST_TIMEOUT : 0;
+    const r = await Bus.read(0x0000, POLL_QTY, { poll:true, retries:0, timeout });
+    if (session !== S.session) return;
+    const first = !S.regs;
+    S.regs = r; S.fails = 0; S.fastMiss = 0;
+    render(r);
+    Chart.push(toSample(r));        // hanya data hasil polling yang masuk grafik/ekspor
+    Charger.tick(r);
+    if (first){
+      setConnUI();
+    } else if ($('connState').classList.contains('bad')) setConnUI();
+  } catch (e) {
+    if (session !== S.session) return;
+    // Satu-dua balasan cepat yang hilang belum berarti modul diam; bacaan lengkap yang menentukan.
+    if (fast && S.regs){ S.fastMiss++; return; }
+    if (!S.regs) await probeNext(S.fails + 1);
+    if (session !== S.session) return;
+    if (++S.fails === 3){ setConnUI(); toast(tr('Modul tidak menjawab. Lihat petunjuk di bagian atas.', 'The module is not responding. See the hint at the top.'), 'bad'); }
+    else if (S.fails > 3) showDiag(true);
+  }
+}
+function pollLoop(session){
+  if (session !== S.session) return;
+  const rate = Chart.detail ? 0 : Number($('pollRate').value);
+  const fast = Chart.detail && !S.fails && S.fastMiss < 2 && performance.now() - S.fullAt < FULL_EVERY;
+  pollOnce(session, fast).finally(() => {
+    if (session === S.session) S.pollTimer = Timer.set(() => pollLoop(session), rate);
+  });
+}
+/* Selama belum pernah ada balasan: coba blok baca yang lebih kecil, lalu ubah sinyal DTR/RTS. */
+const PROBE_SIZES = [16, 8, 2];
+async function probeNext(attempt){
+  Bus.maxQty = PROBE_SIZES[attempt % PROBE_SIZES.length];
+  if (attempt % PROBE_SIZES.length === 0){
+    const on = (attempt / PROBE_SIZES.length) % 2 === 1;
+    await Bus.io?.setSignals?.(on);
+    log('info', tr(`Mengubah DTR/RTS ke ${on ? 'ON' : 'OFF'}`, `Switching DTR/RTS to ${on ? 'ON' : 'OFF'}`));
+  }
+  log('info', tr(`Mencoba baca per ${Bus.maxQty} register`, `Trying ${Bus.maxQty} registers per read`));
+}
+
+async function connect(io){
+  Bus.io = io; Bus.slave = Number($('slave').value);
+  const baud = Number($('baud').value);
+  Bus.gap = Math.max(5, Math.ceil(38500 / baud));   // 3.5 char x 11 bit, minimum 5 ms
+  Object.assign(Bus.stats, { tx:0, rx:0, crc:0, to:0 }); showStats();
+  S.fullAt = 0; S.shownAt = 0; S.fastMiss = 0;
+  Bus.rawBytes = 0; Bus.echo = false; Bus.maxQty = 16;
+  Object.assign(S, { mode:'serial', regs:null, fails:0, powerScale:100, presets:[], activeGroup:null });
+  S.session++;
+  Chart.clear(); buildDataGrid(); setConnUI();
+  log('info', `v28 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
+  pollLoop(S.session);
+}
+async function disconnect(lost){
+  if (!S.mode) return;
+  const io = Bus.io, wasOn = isOn();
+  S.session++; Timer.clear(S.pollTimer);
+  S.mode = null; S.regs = null; S.fails = 0;
+  Charger.onDisconnect();
+  Bus.reset();
+  if ($('grpDlg').open) $('grpDlg').close();
+  if ($('confirmDlg').open) $('confirmDlg').close('no');
+  blankReadouts(); setConnUI(); Charger.paint();
+  await io?.close();
+  log('info', tr('Terputus', 'Disconnected'));
+  if (lost) toast(tr('Port serial terputus.', 'Serial port disconnected.'), 'bad');
+  if (wasOn) toast(tr('Perhatian: output modul masih ON saat koneksi ditutup.', 'Warning: the module output was still ON when the connection closed.'), 'warn');
+}
+
+/* =========================================================
+   7. Aksi pengguna
+   ========================================================= */
+async function act(promise, okMsg){
+  try { await promise; if (okMsg) toast(okMsg); await pollOnce(S.session); return true; }
+  catch (e) { toast(tr('Gagal: ', 'Failed: ') + e.message, 'bad'); return false; }
+}
+function confirmBox(title, message, yes = tr('Lanjut', 'Continue')){
+  return new Promise(resolve => {
+    const d = $('confirmDlg');
+    text('cTitle', title); text('cText', message); text('cYes', yes);
+    d.returnValue = 'no';
+    d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once:true });
+    d.showModal(); $('cNo').focus();
+  });
+}
+$('cYes').onclick = () => $('confirmDlg').close('yes');
+$('cNo').onclick = () => $('confirmDlg').close('no');
+
+function parseNum(s){
+  s = String(s).trim().replace(',', '.');
+  return /^(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+const SETPOINTS = {
+  vset:{ reg:REG.VSET, min:0.5, max:40, dec:2, unit:'V' },
+  iset:{ reg:REG.ISET, min:0,   max:8,  get dec(){ return iDec(); }, unit:'A' }
+};
+function markDirty(id){ $(id).dataset.dirty = '1'; $(id).classList.add('dirty'); }
+function clearDirty(id){
+  const el = $(id); delete el.dataset.dirty; el.classList.remove('dirty');
+}
+async function applySetpoint(id){
+  const c = SETPOINTS[id], el = $(id), v = parseNum(el.value);
+  if (!(v >= c.min && v <= c.max)){ toast(tr(`Nilai harus ${c.min.toFixed(c.dec)}–${c.max.toFixed(c.dec)} ${c.unit}.`, `Value must be ${c.min.toFixed(c.dec)}–${c.max.toFixed(c.dec)} ${c.unit}.`), 'bad'); el.focus(); return; }
+  const session = S.session;
+  const ok = await act(Bus.write(c.reg, Math.round(v * (id === 'iset' ? iScale() : 100))));
+  if (ok && session === S.session){ clearDirty(id); el.blur(); if (S.regs) render(S.regs); }
+}
+for (const id of Object.keys(SETPOINTS)){
+  const c = SETPOINTS[id], el = $(id);
+  el.addEventListener('input', () => markDirty(id));
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') applySetpoint(id);
+    if (e.key === 'Escape'){ clearDirty(id); el.blur(); if (S.regs) render(S.regs); }
+  });
+  $(id + 'Btn').onclick = () => applySetpoint(id);
+  document.querySelector(`.steps[data-for="${id}"]`).addEventListener('click', e => {
+    const step = Number(e.target.dataset.step);
+    if (!step) return;
+    const cur = parseNum(el.value);
+    el.value = Math.min(c.max, Math.max(c.min, (cur || 0) + step)).toFixed(c.dec);
+    markDirty(id);
+  });
+}
+$('powerBtn').onclick = () => {
+  if (!S.regs) return;
+  const turnOn = !isOn();
+  // OFF mendapat prioritas tertinggi di antrean.
+  act(Bus.write(REG.ONOFF, turnOn ? 1 : 0, { prio: turnOn ? 2 : 3 }));
+};
+$('protClear').onclick = () => act(Bus.write(REG.PROTECT, 0), tr('Status proteksi di-clear.', 'Protection status cleared.'));
+$('lockBtn').onclick = () => act(Bus.write(REG.LOCK, S.regs[REG.LOCK] ? 0 : 1));
+$('buzzBtn').onclick = () => act(Bus.write(REG.BUZZER, S.regs[REG.BUZZER] ? 0 : 1));
+for (let n = 0; n <= 5; n++){
+  const b = document.createElement('button');
+  b.textContent = n; b.dataset.dev = ''; b.onclick = () => act(Bus.write(REG.BLED, n));
+  $('bled').appendChild(b);
+}
+$('sleep').addEventListener('input', () => markDirty('sleep'));
+$('sleepBtn').onclick = async () => {
+  const v = parseNum($('sleep').value);
+  if (!Number.isInteger(v) || v > 60){ toast(tr('Sleep harus bilangan bulat 0–60 menit.', 'Sleep must be a whole number, 0–60 minutes.'), 'bad'); return; }
+  if (await act(Bus.write(REG.SLEEP, v), tr('Sleep disimpan.', 'Sleep saved.'))) clearDirty('sleep');
+};
+async function command(reg, title, message, done){
+  const session = S.session;
+  if (!await confirmBox(title, message) || session !== S.session) return;
+  try {
+    await Bus.write(reg, 1, { retries:0 });
+    toast(done);
+  } catch (e) {
+    if (e instanceof TimeoutError) toast(tr('Perintah terkirim tanpa balasan. Cek layar modul.', 'Command sent but no reply. Check the module screen.'), 'warn');
+    else toast(tr('Gagal: ', 'Failed: ') + e.message, 'bad');
+  }
+}
+$('zeroBtn').onclick = () => command(REG.ZERO, 'ZERO', tr('Kalibrasi nol (register 0x0021). Lepaskan beban dan matikan output dulu.', 'Zero calibration (register 0x0021). Remove the load and turn the output off first.'), tr('Zero terkirim.', 'Zero sent.'));
+$('restoreBtn').onclick = () => command(REG.RESTORE, 'RESTORE', tr('Kembalikan setelan pabrik (register 0x0020). Semua preset bisa hilang, dan slave address/baudrate bisa kembali ke default.', 'Factory reset (register 0x0020). All presets may be lost, and slave address/baud rate may return to default.'), tr('Restore terkirim.', 'Restore sent.'));
+$('restartBtn').onclick = () => command(REG.RESET, 'RESTART', tr('Restart modul (register 0x002F). Output bisa mati sesaat.', 'Restart the module (register 0x002F). The output may drop briefly.'), tr('Restart terkirim.', 'Restart sent.'));
+
+/* =========================================================
+   8. Grup memori M0–M10
+   ========================================================= */
+const fx = (scale, dec) => ({ show:raw => (raw/scale()).toFixed(dec()), toRaw:v => Math.round(v * scale()) });
+// kind: num (1 reg), hhmm (2 reg), u32 (2 reg lo/hi), toggle
+const FIELDS = [
+  { key:'V-SET', unit:'V', off:0,  min:0.5, max:40, ...fx(() => 100, () => 2) },
+  { key:'I-SET', unit:'A', off:1,  min:0,   max:8,  ...fx(iScale, iDec) },
+  { key:'S-LVP', unit:'V', off:2,  min:6,   max:40, ...fx(() => 100, () => 2) },
+  { key:'S-OVP', unit:'V', off:3,  min:0.5, max:42, ...fx(() => 100, () => 2) },
+  { key:'S-OCP', unit:'A', off:4,  min:0.001, max:8.2, ...fx(iScale, iDec) },
+  { key:'S-OPP', unit:'W', off:5,  min:0.1, max:180, ...fx(() => 10, () => 1) },
+  { key:'S-OHP', unit:'HH:MM', off:6, bit:0, kind:'hhmm' },
+  { key:'S-OAH', unit:'Ah', off:8,  bit:1, kind:'u32', scale:1000, dec:3, max:9999 },
+  { key:'S-OWH', unit:'Wh', off:10, bit:2, kind:'u32', scale:100,  dec:2, max:4000000 },
+  { key:'S-OTP', unit:'°C', off:12, min:30, max:302, kind:'otp' },
+  { key:'S-INI', get unit(){ return tr('output saat power-on', 'output at power-on'); }, off:13, kind:'toggle' }
+];
+const M = { n:0, raw:null, hasClose:false, ui:{}, busy:false, seq:0, otpScale:1 };
+
+function buildDataGrid(){
+  const g = $('datagrid'); g.textContent = '';
+  for (let n = 0; n < GROUPS; n++){
+    const b = document.createElement('button');
+    const p = S.presets[n];
+    b.innerHTML = `<b>Data${n}</b><small>${p || 'M' + n}</small><span class="mlabel">M${n}</span>`;
+    b.title = p ? `M${n}: ${p}` : `M${n}`;
+    b.className = n === S.activeGroup ? 'active' : '';
+    b.disabled = !S.mode;
+    b.onclick = () => openGroup(n);
+    g.appendChild(b);
+  }
+}
+function mMsg(t, kind){ const e = $('mMsg'); e.textContent = t; e.style.color = kind === 'bad' ? 'var(--bad-text)' : ''; }
+function mBusy(b){
+  M.busy = b;
+  $('sureOut').disabled = b || !M.raw;
+  $('sureWrite').disabled = b || !M.raw;
+  $('mReload').disabled = b;
+}
+function fieldOff(f, raw){
+  if (M.hasClose) return (((raw[14] >> f.bit) & 1) === 1) === CLOSE_BIT_MEANS_OFF;
+  return raw[f.off] === 0 && raw[f.off+1] === 0;
+}
+function formatValue(f, raw){
+  if (f.bit !== undefined && fieldOff(f, raw)) return '---';
+  if (f.kind === 'hhmm') return `${pad(raw[6])}:${pad(raw[7])}`;
+  if (f.kind === 'u32') return (u32(raw[f.off], raw[f.off+1]) / f.scale).toFixed(f.dec);
+  if (f.kind === 'otp') return (raw[f.off] / M.otpScale).toFixed(M.otpScale === 10 ? 1 : 0);
+  if (f.kind === 'toggle') return raw[f.off] ? 'ON' : 'OFF';
+  return f.show(raw[f.off]);
+}
+function valueText(f, raw){
+  if (f.kind === 'hhmm') return `${pad(raw[6])}:${pad(raw[7])}`;
+  if (f.kind === 'u32') return (u32(raw[f.off], raw[f.off+1]) / f.scale).toFixed(f.dec);
+  return formatValue(f, raw);
+}
+
+function buildRows(raw){
+  const box = $('mRows'); box.textContent = ''; M.ui = {};
+  const head = cls => {
+    const h = document.createElement('div');
+    h.className = 'grp-row head ' + cls;
+    h.innerHTML = `<span>Parameter</span><span>${tr('Di modul', 'In module')} (0x03)</span><span>${tr('Nilai baru', 'New value')}</span>`;
+    box.appendChild(h);
+  };
+  head('');
+  for (const f of FIELDS){
+    if (f === FIELDS[6]) head('second');
+    const row = document.createElement('div');
+    row.className = 'grp-row';
+    row.innerHTML = `<span class="name">${f.key}<small>${f.unit}</small></span><span class="cur">${formatValue(f, raw)}</span><span class="new"></span>`;
+    const cell = row.querySelector('.new'), ui = {};
+    const toggle = (on, wide) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tog' + (wide ? ' wide' : '');
+      const set = v => { ui.on = v; b.textContent = v ? 'ON' : 'OFF'; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); if (ui.input && f.bit !== undefined) ui.input.disabled = !v; };
+      b.onclick = () => set(!ui.on);
+      b.setAttribute('aria-label', f.key);
+      cell.appendChild(b);
+      return () => set(on);
+    };
+    if (f.kind === 'toggle') toggle(!!raw[13], true)();
+    else {
+      let init;
+      if (f.bit !== undefined) init = toggle(!fieldOff(f, raw));
+      const inp = document.createElement('input');
+      inp.value = inp.defaultValue = valueText(f, raw);
+      inp.inputMode = f.kind === 'hhmm' ? 'text' : 'decimal';
+      inp.setAttribute('aria-label', f.key + tr(' nilai baru', ' new value'));
+      inp.oninput = () => { inp.classList.toggle('changed', inp.value !== inp.defaultValue); inp.classList.remove('invalid'); };
+      cell.appendChild(inp); ui.input = inp;
+      init?.();
+    }
+    M.ui[f.key] = ui;
+    box.appendChild(row);
+  }
+}
+
+async function readGroup(n){
+  try { return { raw:await Bus.read(groupBase(n), 15, { prio:1 }), hasClose:true }; }
+  catch (e) {
+    if (!(e instanceof ModbusException)) throw e;
+    const raw = await Bus.read(groupBase(n), 14, { prio:1 });   // firmware tanpa S-O_CLOSE
+    return { raw:[...raw, 0], hasClose:false };
+  }
+}
+async function loadGroup(note){
+  const seq = ++M.seq, n = M.n;
+  M.raw = null; mBusy(true); mMsg(tr('Membaca grup…', 'Reading group…'));
+  $('mRows').textContent = '';
+  try {
+    const g = await readGroup(n);
+    if (seq !== M.seq) return;
+    M.raw = g.raw; M.hasClose = g.hasClose;
+    M.otpScale = g.raw[12] >= 300 ? 10 : 1;
+    buildRows(g.raw);
+    S.presets[n] = `${(g.raw[0]/100).toFixed(1)}V ${(g.raw[1]/iScale()).toFixed(1)}A`;
+    buildDataGrid();
+    const warn = [];
+    if (n === 0) warn.push(tr('M0 adalah setelan aktif: menyimpan langsung mengubah output.', 'M0 is the active setting: saving changes the output immediately.'));
+    mMsg(note || warn.join(' ') || tr('Ubah kolom kanan, lalu Sure Write.', 'Edit the right column, then Sure Write.'));
+  } catch (e) {
+    if (seq === M.seq) mMsg(e.code === 2 ? tr(`Modul tidak menyediakan alamat grup M${n} (exception 0x02).`, `The module has no address for group M${n} (exception 0x02).`) : tr('Gagal membaca: ', 'Read failed: ') + e.message, 'bad');
+  }
+  if (seq === M.seq) mBusy(false);
+}
+function openGroup(n){
+  if (!S.regs){ toast(tr('Tunggu sampai modul merespons.', 'Wait until the module responds.'), 'warn'); return; }
+  M.n = n; text('mTitle', 'M' + n);
+  $('grpDlg').showModal();
+  loadGroup();
+}
+$('mClose').onclick = () => $('grpDlg').close();
+$('grpDlg').addEventListener('close', () => M.seq++);
+$('mReload').onclick = () => loadGroup();
+
+/* Susun 15 register dari kolom kanan. Field yang tidak diubah memakai nilai mentah asli. */
+function collectGroup(){
+  const out = M.raw.slice();
+  const errors = [];
+  for (const f of FIELDS){
+    const ui = M.ui[f.key], inp = ui.input;
+    if (f.kind === 'toggle'){ if (ui.on !== !!M.raw[f.off]) out[f.off] = ui.on ? 1 : 0; continue; }
+    const changed = inp.value !== inp.defaultValue;
+    const bad = why => { inp.classList.add('invalid'); errors.push(`${f.key}: ${why}`); };
+    if (f.bit !== undefined){
+      const wasOn = !fieldOff(f, M.raw);
+      if (M.hasClose && ui.on !== wasOn){
+        const setBit = ui.on !== CLOSE_BIT_MEANS_OFF;
+        out[14] = setBit ? (out[14] | (1 << f.bit)) : (out[14] & ~(1 << f.bit));
+      }
+      if (!ui.on){
+        if (!M.hasClose){ out[f.off] = 0; out[f.off+1] = 0; }
+        continue;
+      }
+      const zero = f.kind === 'hhmm' ? /^0*:?0*$/.test(inp.value.trim()) : parseNum(inp.value) === 0;
+      if (zero){ bad(tr('isi nilai > 0 atau pilih OFF', 'enter a value > 0 or choose OFF')); continue; }
+    }
+    if (!changed) continue;
+    if (f.kind === 'hhmm'){
+      const m = inp.value.trim().match(/^(\d{1,3}):([0-5]?\d)$/);
+      if (!m || Number(m[1]) > 99){ bad(tr('format HH:MM, maksimal 99:59', 'format HH:MM, at most 99:59')); continue; }
+      out[6] = Number(m[1]); out[7] = Number(m[2]);
+      continue;
+    }
+    const v = parseNum(inp.value);
+    if (f.kind === 'u32'){
+      const raw = Math.round(v * f.scale);
+      if (!(v >= 0 && v <= f.max)){ bad(tr(`maksimal ${f.max}`, `at most ${f.max}`)); continue; }
+      out[f.off] = raw % 65536; out[f.off+1] = Math.floor(raw / 65536);
+      continue;
+    }
+    const max = f.kind === 'otp' && !S.regs?.[REG.FC] ? 150 : f.max;
+    if (!(v >= f.min && v <= max)){ bad(tr(`rentang ${f.min}–${max}`, `range ${f.min}–${max}`)); continue; }
+    out[f.off] = f.kind === 'otp' ? Math.round(v * M.otpScale) : f.toRaw(v);
+  }
+  return { out, errors };
+}
+
+$('sureWrite').onclick = async () => {
+  if (!M.raw || M.busy) return;
+  const { out, errors } = collectGroup();
+  if (errors.length){ mMsg(errors.join(' · '), 'bad'); return; }
+  const n = M.n, seq = M.seq, session = S.session;
+  if (n === 0 && isOn()){
+    const ok = await confirmBox('OUTPUT ON', tr(`Menyimpan M0 akan langsung menerapkan ${(out[0]/100).toFixed(2)} V / ${(out[1]/iScale()).toFixed(iDec())} A ke beban.`, `Saving M0 applies ${(out[0]/100).toFixed(2)} V / ${(out[1]/iScale()).toFixed(iDec())} A to the load immediately.`), tr('Terapkan', 'Apply'));
+    if (!ok || seq !== M.seq || session !== S.session) return;
+  }
+  mBusy(true); mMsg(tr('Menulis…', 'Writing…'));
+  try {
+    await Bus.writeMulti(groupBase(n), out.slice(0, 14));
+    if (M.hasClose && out[14] !== M.raw[14]) await Bus.write(groupBase(n) + 14, out[14]);
+    const back = (await readGroup(n)).raw;
+    const diff = FIELDS.filter(f => {
+      const len = (f.kind === 'hhmm' || f.kind === 'u32') ? 2 : 1;
+      for (let k = 0; k < len; k++) if (back[f.off+k] !== out[f.off+k]) return true;
+      return f.bit !== undefined && ((back[14] ^ out[14]) >> f.bit) & 1;
+    }).map(f => f.key);
+    if (seq !== M.seq) return;
+    const note = diff.length ? tr(`Ditulis, tapi modul mengembalikan nilai berbeda: ${diff.join(', ')}.`, `Written, but the module returned different values: ${diff.join(', ')}.`) : tr(`M${n} tersimpan dan terverifikasi.`, `M${n} saved and verified.`);
+    toast(note, diff.length ? 'warn' : '');
+    await loadGroup(note);
+    await pollOnce(S.session);
+  } catch (e) {
+    if (seq !== M.seq) return;
+    mMsg(tr('Gagal menulis: ', 'Write failed: ') + e.message, 'bad'); mBusy(false);
+  }
+};
+
+$('sureOut').onclick = async () => {
+  if (!M.raw || M.busy) return;
+  const n = M.n, seq = M.seq, session = S.session, raw = M.raw;
+  const autoOn = !!raw[13];     // S-INI / M-OUT = ON: memanggil grup bisa langsung menyalakan output
+  if (isOn() || autoOn){
+    const ok = await confirmBox(isOn() ? 'OUTPUT ON' : 'S-INI = ON', tr(`Memanggil M${n} akan langsung menerapkan ${(raw[0]/100).toFixed(2)} V / ${(raw[1]/iScale()).toFixed(iDec())} A ke beban.`, `Recalling M${n} applies ${(raw[0]/100).toFixed(2)} V / ${(raw[1]/iScale()).toFixed(iDec())} A to the load immediately.`) + (autoOn && !isOn() ? tr(' Output bisa langsung menyala.', ' The output may turn on right away.') : ''), tr('Panggil', 'Recall'));
+    if (!ok || seq !== M.seq || session !== S.session) return;
+  }
+  mBusy(true);
+  if (await act(Bus.write(REG.EXTRACT, n, { retries:0 }))){
+    S.activeGroup = n; buildDataGrid();
+    clearDirty('vset'); clearDirty('iset'); if (S.regs) render(S.regs);
+    toast(`M${n} ${tr('dipanggil', 'recalled')}: ${(S.regs[REG.VSET]/100).toFixed(2)} V / ${(S.regs[REG.ISET]/iScale()).toFixed(iDec())} A`);
+    $('grpDlg').close();
+  } else if (seq === M.seq){ mMsg(tr(`Modul menolak memanggil M${n}.`, `The module refused to recall M${n}.`), 'bad'); mBusy(false); }
+};
+
+/* =========================================================
+   Tampilan: tema terang/gelap, latar, warna kustom (disimpan di browser ini)
+   ========================================================= */
+const COLOR_DEFS = [   // kunci, label, variabel CSS, bawaan terang, bawaan gelap
+  ['accent', 'Primary',       '--accent', '#C8C8C8', '#8C8C8C'],
+  ['paper',  'Background',    '--paper',  '#ECECEC', '#0D0D0D'],
+  ['surface','Surface',       '--white',  '#FFFFFF', '#181818'],
+  ['ink',    'Text & Border', '--ink',    '#111111', '#EDEDED'],
+  ['cv',     'Voltage Line',  '--cv',     '#111111', '#F2F2F2'],
+  ['ci',     'Current Line',  '--ci',     '#7A7A7A', '#858585']
+];
+const BACKGROUNDS = [ // kunci, nama Indonesia, nama Inggris
+  ['comic','Komik','Comic'], ['dots','Screentone','Screentone'], ['speed','Kecepatan','Speed lines'],
+  ['focus','Fokus','Focus lines'], ['hatch','Arsir','Hatching'], ['splash','Cipratan tinta','Ink splash'], ['plain','Polos','Plain']
+];
+/* Cipratan tinta dibuat sekali sebagai SVG (angka acak berbenih, hasilnya selalu sama). */
+function splashMask(){
+  let seed = 7;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  let body = '';
+  for (let k = 0; k < 7; k++){
+    const x = 90 + rnd()*580, y = 90 + rnd()*580, r = 16 + rnd()*30, n = 13;
+    const at = (a, d) => [x + Math.cos(a)*d, y + Math.sin(a)*d];
+    const f = q => q.map(v => v.toFixed(1)).join(' ');
+    const pts = Array.from({ length:n }, (_, j) => at(j / n * 2 * Math.PI, r * (.72 + rnd()*.62)));
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    body += `<path d="M${f(mid(pts[n-1], pts[0]))}${pts.map((q, j) => `Q${f(q)} ${f(mid(q, pts[(j+1) % n]))}`).join('')}Z"/>`;
+    for (let j = 0; j < 4; j++){                               // lelehan dengan butir di ujungnya
+      const a = rnd()*2*Math.PI, d = r*(1.5 + rnd()*1.3), w = 2 + rnd()*4;
+      body += `<path d="M${f(at(a, r*.5))}L${f(at(a, d))}" stroke="#000" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+      const [cx, cy] = at(a, d);
+      body += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(w*.95).toFixed(1)}"/>`;
+    }
+    for (let j = 0; j < 16; j++){
+      const [cx, cy] = at(rnd()*2*Math.PI, r*(1.4 + rnd()*2.6));
+      body += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(.8 + rnd()**2*5).toFixed(1)}"/>`;
+    }
+  }
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="760" height="760">${body}</svg>`)}")`;
+}
+const PEN = '<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/></svg>';
+const isHex = x => /^#[0-9A-F]{6}$/i.test(x);
+function lum(hexColor){
+  const [r,g,b] = [1,3,5].map(k => parseInt(hexColor.slice(k, k+2), 16) / 255)
+    .map(x => x <= 0.04045 ? x/12.92 : ((x+0.055)/1.055) ** 2.4);
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+
+/* Bingkai panel bergaya tinta manga: garis tebal-tipis dengan coretan di sudut,
+   digambar sekali per warna sebagai SVG (angka acak berbenih, bentuknya selalu sama). */
+function inkFrame(color){
+  let seed = 11;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const S = 240, stops = [0, 16, 40, 66, 92, 118, 146, 172, 198, 224, 240];
+  const side = [(t, d) => [t, d], (t, d) => [S - d, t], (t, d) => [S - t, S - d], (t, d) => [d, S - t]];
+  const outer = [], inner = [];
+  for (const map of side){
+    for (const t of stops){
+      const join = t === 16 || t === 224, corner = t === 0 || t === S;   // sambungan harus sama agar bisa diulang
+      const o = corner ? 0 : join ? .4 : rnd() * 1.5, w = corner ? 5.5 : join ? 3.6 : 2.2 + rnd() * 3.8;
+      outer.push(map(t, o));
+      if (!corner) inner.push(map(t, o + w));
+      else if (t === 0) inner.push(map(5.5, 5.5));
+    }
+  }
+  const path = q => 'M' + q.map(v => v.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
+  const flicks = 'M0 10.6L15.5 8.4L15.5 9.3ZM9.6 0L11 0L8.6 15.5ZM240 229.4L224.5 231.6L224.5 230.7ZM230.4 240L229 240L231.4 224.5Z';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><path fill="${color}" fill-rule="evenodd" d="${path(outer)}${path(inner)}"/><path fill="${color}" d="${flicks}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const Theme = {
+  mode:'light', bg:'comic', c:{},
+  key(){ return this.mode === 'dark' ? 'sk150_colors_dark' : 'sk150_colors'; },
+  base(d){ return d[this.mode === 'dark' ? 4 : 3]; },
+  load(){
+    try {
+      if (localStorage.getItem('sk150_theme') === 'dark') this.mode = 'dark';
+      this.migrate();
+      const bg = localStorage.getItem('sk150_bg');
+      if (BACKGROUNDS.some(b => b[0] === bg)) this.bg = bg;
+    } catch {}
+    document.documentElement.style.setProperty('--splash', splashMask());
+    this.read(); this.apply();
+  },
+  migrate(){   // versi lama ikut menyimpan warna bawaannya, sehingga bawaan baru tidak pernah muncul
+    if (localStorage.getItem('sk150_palette') === '26') return;
+    const OLD = {
+      sk150_colors:      { accent:['#8F8DF7','#B2B1ED'], paper:['#FAF9FF','#DDD9F2'], surface:['#FFFFFF'], ink:['#14131A'], cv:['#5F5CD6'], ci:['#14131A'] },
+      sk150_colors_dark: { accent:['#8F8DF7','#7E80BE'], paper:['#100F17'], surface:['#1B1924'], ink:['#ECE9F8','#BEBFF4'], cv:['#A5A2FF','#7F7EBE'], ci:['#FFFFFF'] }
+    };
+    for (const [name, old] of Object.entries(OLD)){
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(name)); } catch {}
+      if (!saved) continue;
+      for (const key in old) if (old[key].includes(String(saved[key]).toUpperCase())) delete saved[key];
+      if (Object.keys(saved).length) localStorage.setItem(name, JSON.stringify(saved));
+      else localStorage.removeItem(name);
+    }
+    localStorage.setItem('sk150_palette', '26');
+  },
+  read(){
+    this.c = Object.fromEntries(COLOR_DEFS.map(d => [d[0], this.base(d)]));
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.key()) || '{}');
+      for (const [key] of COLOR_DEFS) if (isHex(saved[key])) this.c[key] = saved[key].toUpperCase();
+    } catch {}
+  },
+  setMode(mode){
+    this.mode = mode;
+    try { localStorage.setItem('sk150_theme', mode); } catch {}
+    this.read(); this.apply();
+  },
+  setBg(bg){
+    this.bg = bg;
+    try { localStorage.setItem('sk150_bg', bg); } catch {}
+    this.apply();
+  },
+  set(key, value){ this.c[key] = value.toUpperCase(); this.apply(); this.save(); },
+  reset(){ for (const d of COLOR_DEFS) this.c[d[0]] = this.base(d); this.apply(); this.save(); },
+  save(){
+    const changed = COLOR_DEFS.filter(d => this.c[d[0]] !== this.base(d)).map(d => [d[0], this.c[d[0]]]);
+    try {
+      if (changed.length) localStorage.setItem(this.key(), JSON.stringify(Object.fromEntries(changed)));
+      else localStorage.removeItem(this.key());
+    } catch {}
+  },
+  apply(){
+    const el = document.documentElement, root = el.style, c = this.c;
+    el.dataset.mode = this.mode; el.dataset.bg = this.bg;
+    for (const [key, , css] of COLOR_DEFS) root.setProperty(css, c[key]);
+    const onAccent = contrast(c.accent, c.ink) >= 4.5 ? c.ink
+      : ['#FFFFFF', '#14131A'].sort((a, b) => contrast(c.accent, b) - contrast(c.accent, a))[0];
+    root.setProperty('--on-accent', onAccent);
+    root.setProperty('--inkframe', inkFrame(c.ink));
+    this.sync(); Chart.draw();
+  },
+  sync(){
+    for (const [id, value] of [['themePick', this.mode], ['bgPick', this.bg]])
+      for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === value);
+    for (const [key] of COLOR_DEFS){
+      const pick = $('col_' + key), hexIn = $('hex_' + key);
+      if (!pick) continue;
+      pick.value = this.c[key].toLowerCase(); pick.parentElement.style.background = this.c[key];
+      pick.parentElement.style.color = contrast(this.c[key], '#FFFFFF') > 3 ? '#FFFFFF' : '#14131A';
+      if (document.activeElement !== hexIn) hexIn.value = this.c[key];
+    }
+    const c = this.c, warn = [];
+    if (contrast(c.ink, c.paper) < 4.5 || contrast(c.ink, c.surface) < 4.5) warn.push(tr('Teks sulit dibaca: Text & Border terlalu mirip dengan Background/Surface.', 'Text is hard to read: Text & Border is too close to Background/Surface.'));
+    if (contrast(c.cv, c.paper) < 2 || contrast(c.ci, c.paper) < 2) warn.push(tr('Garis grafik hampir tidak terlihat di Background ini.', 'Chart lines are barely visible on this Background.'));
+    if (c.cv === c.ci) warn.push(tr('Voltage Line dan Current Line berwarna sama.', 'Voltage Line and Current Line have the same color.'));
+    $('cWarn').textContent = warn.join(' '); $('cWarn').hidden = !warn.length;
+  }
+};
+function buildColorUI(){
+  for (const [key] of BACKGROUNDS){
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.v = key; $('bgPick').appendChild(b);
+  }
+  for (const [key, label] of COLOR_DEFS){
+    const row = document.createElement('div');
+    row.className = 'crow';
+    row.innerHTML = `<span class="swatch">${PEN}<input type="color" id="col_${key}" aria-label="${label}"></span>
+      <div class="ccard"><div>${label}<input id="hex_${key}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex ${label}"></div><label for="col_${key}">${PEN}</label></div>`;
+    $('cList').appendChild(row);
+    $('col_' + key).addEventListener('input', e => Theme.set(key, e.target.value));
+    const h = $('hex_' + key);
+    h.addEventListener('input', () => {
+      const v = (h.value.startsWith('#') ? '' : '#') + h.value.trim();
+      if (isHex(v)) Theme.set(key, v);
+    });
+    h.addEventListener('blur', () => h.value = Theme.c[key]);
+  }
+}
+$('colorBtn').onclick = () => { $('colorDlg').showModal(); Theme.sync(); };
+$('colorClose').onclick = $('colorDone').onclick = () => $('colorDlg').close();
+$('colorReset').onclick = () => Theme.reset();
+$('wipeBtn').onclick = async () => {
+  if (Charger.running){ toast(tr('Hentikan charge dulu sebelum menghapus data.', 'Stop charging before clearing data.'), 'warn'); return; }
+  let pending = false;
+  try { pending = !!localStorage.getItem('sk150_chargeBackup'); } catch {}
+  const parts = [tr('Yang dihapus dari browser ini: tema, latar, warna, bahasa, profil baterai, setelan charger, dan pengaturan tampilan. Tidak bisa dibatalkan.\nIsi modul (M0–M10, V-SET, I-SET) tidak diubah.',
+                    'This removes from this browser: theme, background, colors, language, battery profiles, charger settings and view settings. It cannot be undone.\nThe module contents (M0–M10, V-SET, I-SET) are not changed.')];
+  if (pending) parts.unshift(tr('PERINGATAN: setelan modul sebelum mode charger BELUM dipulihkan. Kalau dihapus, aplikasi tidak bisa mengembalikannya. Tekan Batal, lalu pulihkan dulu.',
+                                'WARNING: the module settings from before charger mode have NOT been restored. If you delete them, the app cannot bring them back. Press Cancel and restore first.'));
+  if (!await confirmBox(tr('HAPUS DATA APLIKASI', 'CLEAR APP DATA'), parts.join('\n\n'), tr('Hapus', 'Delete'))) return;
+  try { Object.keys(localStorage).filter(k => k.startsWith('sk150')).forEach(k => localStorage.removeItem(k)); }
+  catch { toast(tr('Browser tidak mengizinkan akses penyimpanan.', 'The browser blocks access to storage.'), 'bad'); return; }
+  location.reload();
+};
+$('themePick').onclick = e => { const v = e.target.dataset.v; if (v) Theme.setMode(v); };
+$('bgPick').onclick = e => { const v = e.target.dataset.v; if (v) Theme.setBg(v); };
+
+/* =========================================================
+   9. Grafik real-time (canvas)
+   ========================================================= */
+const Chart = {
+  data:[], frozen:null, hoverX:null, hoverY:0,
+  push(s){ this.data.push(s); if (this.data.length > 200000) this.data.splice(0, 10000); if (!this.frozen) this.request(); },
+  raf:0, readAt:0, detail:false,
+  setDetail(on){
+    this.detail = on;
+    for (const [id, active] of [['modeNormal', !on], ['modeDetail', on]]){
+      $(id).classList.toggle('active', active); $(id).setAttribute('aria-pressed', active);
+    }
+    $('pollRate').disabled = on;          // mode Analisis selalu secepat mungkin
+    this.draw();
+  },
+  request(){ if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); },
+  clear(){ this.data = []; this.frozen = null; text('pauseBtn','Pause'); $('pauseBtn').classList.remove('on'); this.draw(); },
+  niceMax(v, floor){
+    v = Math.max(v * 1.15, floor);
+    const p = 10 ** Math.floor(Math.log10(v));
+    return [1,1.2,1.6,2,2.4,3.2,4,4.8,6,8,10].map(m => m * p).find(x => x >= v);
+  },
+  draw(){
+    const c = $('chart'), box = { width:c.offsetWidth, height:c.offsetHeight }, dpr = (window.devicePixelRatio || 1) * View.scale;
+    if (!box.width) return;
+    if (c.width !== Math.round(box.width*dpr) || c.height !== Math.round(box.height*dpr)){
+      c.width = Math.round(box.width*dpr); c.height = Math.round(box.height*dpr);
+    }
+    const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+    const W = box.width, H = box.height, L = 46, R = 50, T = 24, B = 26, w = W-L-R, h = H-T-B;
+    g.clearRect(0,0,W,H);
+    const span = Number($('win').value) * 1000, src = this.frozen || this.data;
+    const end = src.length ? src[src.length-1].t : Date.now(), start = end - span;
+    let k = src.length; while (k > 0 && src[k-1].t >= start) k--;
+    // Sertakan satu titik sebelum jendela agar garis selalu sampai ke tepi kiri (kelebihannya dipotong).
+    const first = Math.max(0, k - 1);
+    const view = src.slice(first);
+    const vMax = this.niceMax(view.reduce((m,s) => Math.max(m,s.v), 0), 5);
+    const iMax = this.niceMax(view.reduce((m,s) => Math.max(m,s.i), 0), this.detail ? 0.04 : 1);   // Analisis: skala kecil agar arus mA terlihat
+    const font = px => `700 ${px}px "JetBrains Mono", ui-monospace, monospace`;
+    const fmt = x => String(Number(x.toFixed(4)));
+    const { ink, cv, ci } = Theme.c;
+    const fade = a => ink + Math.round(a*255).toString(16).padStart(2,'0');
+    const seg = (x1, y1, x2, y2, color, width, dash = []) => {
+      g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash);
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
+    };
+    // Horizontal: genap = garis utama, ganjil = garis bantu di tengah rentang, 4 = tengah skala.
+    g.textBaseline = 'middle';
+    const labelMid = h/8 >= 13;
+    for (let n = 0; n <= 8; n++){
+      const y = T + h - h*n/8, mid = n === 4, minor = n % 2 === 1;
+      if (minor) seg(L, y, L+w, y, fade(.34), 1, [3,4]);
+      else seg(L, y, L+w, y, mid ? fade(.55) : fade(.4), mid ? 1.6 : 1.2);
+      if (minor && !labelMid) continue;
+      g.font = font(minor ? 9.5 : 11); g.globalAlpha = minor ? .75 : 1;
+      g.fillStyle = cv; g.textAlign = 'right'; g.fillText(fmt(vMax*n/8), L-7, y);
+      g.fillStyle = ci; g.textAlign = 'left'; g.fillText(fmt(iMax*n/8), L+w+7, y);
+      g.globalAlpha = 1;
+    }
+    g.font = font(11);
+    g.fillStyle = cv; g.textAlign = 'left'; g.fillText('V', 8, 10);
+    g.fillStyle = ci; g.textAlign = 'right'; g.fillText('A', W-8, 10);
+    // Vertikal: jarak waktu bulat sesuai jendela, dengan garis bantu di tengahnya.
+    const sec = span/1000;
+    let major = { 30:5, 60:10, 300:60, 900:180 }[sec] || sec/6;
+    if (w/(sec/major) < 52) major *= 2;
+    const ago = t => t === 0 ? 'now' : sec > 60 ? `-${fmt(t/60)}m` : `-${t}s`;
+    g.textBaseline = 'top';
+    for (let n = 0; n*major/2 <= sec; n++){
+      const t = n*major/2, x = L + w*(1 - t/sec);
+      if (n % 2){ seg(x, T, x, T+h, fade(.26), 1, [3,4]); continue; }
+      seg(x, T, x, T+h, fade(.45), 1.25);
+      seg(x, T+h, x, T+h+5, ink, 2);
+      g.fillStyle = ink;
+      g.textAlign = t === 0 ? 'right' : t === sec ? 'left' : 'center';
+      g.fillText(ago(t), x, T+h+9);
+    }
+    g.strokeStyle = ink; g.lineWidth = 2.5; g.strokeRect(L,T,w,h);
+    const X = t => L + (t - start)/span*w;
+    // Tiap kolom piksel menggambar nilai pertama, terendah, tertinggi, dan terakhir: puncak tidak pernah hilang.
+    // Kolom dipatok ke waktu absolut agar bentuk garis tidak berubah antar gambar ulang.
+    const column = span / Math.max(1, Math.round(w * dpr));
+    const line = (key, max, color) => {
+      g.strokeStyle = color; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.save();
+      g.beginPath(); g.rect(L, T - 4, w, h + 8); g.clip();
+      g.beginPath();
+      let col = null, a, lo, hi, z, started = false;
+      const put = s => {
+        const y = T + h - Math.min(1, s[key]/max)*h;
+        started ? g.lineTo(X(s.t), y) : g.moveTo(X(s.t), y);
+        started = true;
+      };
+      const flush = () => {
+        if (col === null) return;
+        const [p, q] = lo.t <= hi.t ? [lo, hi] : [hi, lo];
+        put(a); if (p !== a) put(p); if (q !== p && q !== a) put(q); if (z !== q && z !== p && z !== a) put(z);
+      };
+      for (const s of view){
+        const c = Math.floor(s.t / column);
+        if (c !== col){ flush(); col = c; a = lo = hi = z = s; }
+        else { if (s[key] < lo[key]) lo = s; if (s[key] > hi[key]) hi = s; z = s; }
+      }
+      flush();
+      g.stroke();
+      g.restore();
+    };
+    line('v', vMax, cv); line('i', iMax, ci);
+    // Terendah & tertinggi pada jendela waktu yang tampil (hanya saat output ON).
+    const live = view.filter(s => s.t >= start && s.on && s.v >= 0.1);
+    const rows = [];
+    for (const [key, unit, dec, cls, max, color, pick] of [['v','V',2,'rv',vMax,cv,'markV'], ['i','A',iDec(),'ri',iMax,ci,'markI']]){
+      if (!live.length) continue;
+      let lo = live[0], hi = live[0];
+      for (const s of live){ if (s[key] <= lo[key]) lo = s; if (s[key] >= hi[key]) hi = s; }   // nilai berulang: yang terbaru
+      rows.push(`<div class="${cls}">min <b>${lo[key].toFixed(dec)}</b> max <b>${hi[key].toFixed(dec)}</b> ${unit}</div>`);
+      // Batas pilihan pengguna dalam mV / mA (0 = tanpa segitiga). Selisih dihitung dari angka
+      // yang tampil agar pembulatan pecahan tidak menggagalkan batas; garis rata tidak ditandai.
+      const th = Number($(pick).value);
+      if (!th || Math.round((hi[key].toFixed(dec) - lo[key].toFixed(dec)) * 1000) < th) continue;
+      // penanda segitiga beserta angkanya di titik puncak dan terendah
+      for (const [s, up] of [[hi, true], [lo, false]]){
+        const x = X(s.t), y = T + h - Math.min(1, s[key]/max)*h, d = up ? -1 : 1;
+        g.beginPath(); g.moveTo(x, y + d*3); g.lineTo(x - 5, y + d*11); g.lineTo(x + 5, y + d*11); g.closePath();
+        g.fillStyle = color; g.fill();
+        g.font = font(10); g.textAlign = 'center'; g.textBaseline = 'middle';
+        const label = s[key].toFixed(dec), half = g.measureText(label).width / 2;
+        const lx = Math.min(Math.max(x, L + half + 3), L + w - half - 3);
+        const ly = Math.min(Math.max(y + d*18, T + 7), T + h - 7);
+        g.lineWidth = 3.5; g.strokeStyle = Theme.c.paper; g.strokeText(label, lx, ly); g.fillText(label, lx, ly);
+      }
+    }
+    $('chartStats').innerHTML = rows.join('');
+    const recent = src.length ? src.filter((s, n) => n >= src.length - 200 && s.t > end - 2000) : [];
+    text('sps', recent.length > 1 ? `${Math.round((recent.length - 1) / ((end - recent[0].t) / 1000 || 1))} data/s` : '');
+
+    // Tengah atas: data terbaru. Kotak di kursor: data pada waktu yang ditunjuk.
+    const clock = s => new Date(s.t).toLocaleTimeString('en-GB');
+    const last = view[view.length-1];
+    if (!last || this.frozen || performance.now() - this.readAt > 200){
+      this.readAt = performance.now();
+      $('chartRead').innerHTML = last ? `<span>${clock(last)}</span><span class="rv">${last.v.toFixed(2)} V</span><span class="ri">${last.i.toFixed(iDec())} A</span>` : '';
+    }
+    const tip = $('chartTip');
+    if (this.hoverX === null || !view.length){ tip.hidden = true; return; }
+    const at = start + (this.hoverX - L)/w*span;
+    const shown = view.filter(s => s.t >= start);
+    let pick = shown.reduce((a,b) => Math.abs(b.t-at) < Math.abs(a.t-at) ? b : a);
+    const near = this.detail ? shown.filter(s => Math.abs(s.t - at) <= span / w) : [];
+    if (near.length) pick = near.reduce((a,b) => b.i > a.i ? b : a);
+    const range = (key, dec) => {
+      const all = (near.length ? near : [pick]).map(s => s[key]);
+      const lo = Math.min(...all).toFixed(dec), hi = Math.max(...all).toFixed(dec);
+      return lo === hi ? hi : `${lo}–${hi}`;
+    };
+    const px = X(pick.t);
+    seg(px, T, px, T+h, '#E0533F', 2);      // kursor merah, beda dari garis bantu
+    for (const [val, max, color] of [[pick.v, vMax, cv], [pick.i, iMax, ci]]){
+      g.beginPath(); g.arc(px, T + h - Math.min(1, val/max)*h, 5, 0, 2*Math.PI);
+      g.fillStyle = color; g.fill(); g.lineWidth = 2; g.strokeStyle = Theme.c.paper; g.stroke();
+    }
+    tip.innerHTML = `<div>${clock(pick)}</div><div class="rv">${range('v', 2)} V</div><div class="ri">${range('i', iDec())} A</div>`;
+    tip.hidden = false;
+    // di kanan garis; pindah ke kiri bila tidak muat, dan tetap di dalam area grafik
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const left = px + 12 + tw <= W - 4 ? px + 12 : px - 12 - tw;
+    const top = Math.min(Math.max(this.hoverY - th/2, 4), H - th - 4);
+    tip.style.transform = `translate(${Math.max(4, left)}px, ${top}px)`;
+  },
+  async exportXlsx(){
+    if (!this.data.length){ toast(tr('Belum ada data.', 'No data yet.'), 'warn'); return; }
+    const btn = $('exportBtn'); btn.disabled = true;
+    try {
+      const blob = await Xlsx.build(this.data.slice());     // salinan: polling tetap berjalan
+      const d = new Date();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sk150_curve_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      log('err', 'Export: ' + e.message); toast(tr('Export gagal: ', 'Export failed: ') + e.message, 'bad');
+    } finally { btn.disabled = false; }
+  }
+};
+
+/* File .xlsx dibuat sendiri (XML di dalam ZIP) agar aplikasi tetap satu file tanpa library.
+   Angka disimpan sebagai angka, jadi pemisah desimal mengikuti pengaturan Excel/Sheets. */
+const Xlsx = {
+  cols:[ // judul, lebar, gaya, nilai
+    ['No', 8, 2, (s, n) => n + 1],
+    [() => tr('Waktu', 'Time'), 25, 3, s => (s.t - new Date(s.t).getTimezoneOffset()*60000) / 86400000 + 25569],   // jam lokal
+    [() => tr('Detik', 'Seconds'), 11, 4, (s, n, t0) => ((s.t - t0) / 1000).toFixed(3)],
+    ['Voltage (V)', 14, 5, s => s.v.toFixed(2)],
+    ['Current (A)', 14, 4, s => s.i.toFixed(3)],
+    ['Power (W)', 13, 5, s => s.p.toFixed(2)],
+    ['Input (V)', 12, 5, s => s.uin.toFixed(2)],
+    ['Output', 10, 6, s => s.on ? 'ON' : 'OFF'],
+    ['Mode', 9, 6, s => s.mode]
+  ],
+  sheet(data){
+    const t0 = data[0].t, L = n => String.fromCharCode(65 + n), ref = `A1:${L(this.cols.length-1)}${data.length+1}`;
+    const str = (at, style, v) => `<c r="${at}" s="${style}" t="inlineStr"><is><t>${v}</t></is></c>`;
+    const rows = [`<row r="1" ht="20" customHeight="1">${this.cols.map((c, k) => str(L(k)+1, 1, typeof c[0] === 'function' ? c[0]() : c[0])).join('')}</row>`];
+    data.forEach((s, n) => {
+      const r = n + 2;
+      rows.push(`<row r="${r}">${this.cols.map(([, , style, val], k) => {
+        const v = val(s, n, t0);
+        return style === 6 ? str(L(k)+r, style, v) : `<c r="${L(k)}${r}" s="${style}"><v>${v}</v></c>`;
+      }).join('')}</row>`);
+    });
+    return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      `<dimension ref="${ref}"/>` +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/>' +
+      `<cols>${this.cols.map((c, k) => `<col min="${k+1}" max="${k+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols>` +
+      `<sheetData>${rows.join('')}</sheetData><autoFilter ref="${ref}"/></worksheet>`;
+  },
+  files(data){
+    const ns = 'http://schemas.openxmlformats.org', rel = ns + '/officeDocument/2006/relationships', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const xf = (fmt, font = 0, fill = 0, align = 'center') =>
+      `<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`;
+    const side = n => `<${n} style="thin"><color rgb="FFBFBCD0"/></${n}>`;
+    const styles = `<styleSheet xmlns="${ns}/spreadsheetml/2006/main">` +
+      '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy hh:mm:ss.000"/><numFmt numFmtId="165" formatCode="0.000"/></numFmts>' +
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFD9D6FF"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      `<borders count="2"><border/><border>${side('left')}${side('right')}${side('top')}${side('bottom')}</border></borders>` +
+      '<cellStyleXfs count="1"><xf/></cellStyleXfs>' +
+      `<cellXfs count="7"><xf xfId="0"/>${xf(0,1,2)}${xf(1)}${xf(164)}${xf(165,0,0,'right')}${xf(2,0,0,'right')}${xf(0)}</cellXfs>` +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    return {
+      '[Content_Types].xml': `<Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/></Types>`,
+      '_rels/.rels': `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      'xl/workbook.xml': `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Curve Data" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Curve Data'!$A$1:$I$${data.length+1}</definedName></definedNames></workbook>`,
+      'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+      'xl/styles.xml': styles,
+      'xl/worksheets/sheet1.xml': this.sheet(data)
+    };
+  },
+  crc32(bytes){
+    if (!this.table) this.table = Array.from({ length:256 }, (_, n) => {
+      for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
+      return n >>> 0;
+    });
+    let c = 0xFFFFFFFF;
+    for (let k = 0; k < bytes.length; k++) c = this.table[(c ^ bytes[k]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  },
+  async deflate(bytes){
+    if (typeof CompressionStream !== 'function') return null;       // browser lama: simpan tanpa kompresi
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  },
+  async build(data){
+    const files = this.files(data), enc = new TextEncoder(), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const parts = [], central = [], d = new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const u16 = v => [v & 0xFF, (v >>> 8) & 0xFF], u32le = v => [...u16(v), ...u16(v >>> 16)];
+    let offset = 0;
+    for (const [name, xml] of Object.entries(files)){
+      const raw = enc.encode(head + xml), packed = await this.deflate(raw), body = packed || raw;
+      const id = enc.encode(name);
+      const meta = [...u16(20), ...u16(0), ...u16(packed ? 8 : 0), ...u16(time), ...u16(date),
+        ...u32le(this.crc32(raw)), ...u32le(body.length), ...u32le(raw.length), ...u16(id.length), ...u16(0)];
+      const local = new Uint8Array([...u32le(0x04034B50), ...meta]);
+      parts.push(local, id, body);
+      central.push(new Uint8Array([...u32le(0x02014B50), ...u16(20), ...meta, ...u16(0), ...u16(0), ...u16(0), ...u32le(0), ...u32le(offset)]), id);
+      offset += local.length + id.length + body.length;
+    }
+    const size = central.reduce((n, p) => n + p.length, 0), count = central.length / 2;
+    const end = new Uint8Array([...u32le(0x06054B50), ...u16(0), ...u16(0), ...u16(count), ...u16(count), ...u32le(size), ...u32le(offset), ...u16(0)]);
+    return new Blob([...parts, ...central, end], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+};
+$('pauseBtn').onclick = () => {
+  Chart.frozen = Chart.frozen ? null : Chart.data.slice();
+  text('pauseBtn', Chart.frozen ? 'Resume' : 'Pause');
+  $('pauseBtn').classList.toggle('on', !!Chart.frozen);
+  Chart.draw();
+};
+$('exportBtn').onclick = () => Chart.exportXlsx();
+$('clearBtn').onclick = () => Chart.clear();
+$('win').onchange = () => Chart.draw();
+function loadMark(id, key){
+  try {
+    const saved = localStorage.getItem(key);
+    if ([...$(id).options].some(o => o.value === saved)) $(id).value = saved;
+  } catch {}
+}
+loadMark('markV', 'sk150_markV'); loadMark('markI', 'sk150_markI');
+for (const id of ['markV', 'markI']) $(id).onchange = () => {
+  try { localStorage.setItem('sk150_' + id, $(id).value); } catch {}
+  Chart.draw();
+};
+$('modeNormal').onclick = () => Chart.setDetail(false);
+$('modeDetail').onclick = () => Chart.setDetail(true);
+const hover = e => { Chart.hoverX = e.offsetX; Chart.hoverY = e.offsetY; Chart.draw(); };
+$('chart').addEventListener('pointermove', hover);
+$('chart').addEventListener('pointerdown', hover);
+$('chart').addEventListener('pointerleave', () => { Chart.hoverX = null; Chart.draw(); });
+new ResizeObserver(() => Chart.draw()).observe($('chart'));
+
+/* =========================================================
+   Mode tampilan: Penuh / Ringkas (OBS)
+   ========================================================= */
+const View = {
+  compact:false, scale:1, W:1180, H:660,   // ukuran rancangan minimum mode ringkas
+  fit(){
+    const w = $('wrap');
+    if (!this.compact){ w.style.width = w.style.height = w.style.transform = ''; this.scale = 1; }
+    else {
+      this.scale = Math.min(window.innerWidth / this.W, window.innerHeight / this.H);
+      w.style.width = window.innerWidth / this.scale + 'px';
+      w.style.height = window.innerHeight / this.scale + 'px';
+      w.style.transform = `scale(${this.scale})`;
+    }
+    Chart.draw();
+  },
+  label(){ text('viewBtn', this.compact ? tr('Mode Penuh', 'Full View') : tr('Mode Ringkas', 'Compact View')); },
+  set(compact, save = true){
+    this.compact = compact;
+    document.body.classList.toggle('compact', compact);
+    this.label();
+    if (save) try { localStorage.setItem('sk150_view', compact ? 'compact' : 'full'); } catch {}
+    window.scrollTo(0, 0);
+    this.fit();
+  }
+};
+$('viewBtn').onclick = () => View.set(!View.compact);
+$('fsBtn').onclick = () => {
+  const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  p?.catch(() => toast(tr('Layar penuh tidak tersedia. Coba tombol F11.', 'Full screen is not available. Try the F11 key.'), 'warn'));
+};
+function fsLabel(){
+  const on = !!document.fullscreenElement, name = on ? tr('Keluar layar penuh', 'Exit full screen') : tr('Layar penuh', 'Full screen');
+  $('fsBtn').classList.toggle('on', on); $('fsBtn').title = name; $('fsBtn').setAttribute('aria-label', name);
+}
+document.addEventListener('fullscreenchange', fsLabel);
+window.addEventListener('resize', () => View.fit());
+
+/* =========================================================
+   Mode Charger: CC/CV dikerjakan modul, aplikasi memutus output (auto cut off)
+   ========================================================= */
+const CHEM = {
+  liion:{ full:4.20, min:2.5, low:3.0, byVolt:true },
+  lihv: { full:4.35, min:2.5, low:3.0, byVolt:true },
+  lfp:  { full:3.65, min:2.0, low:2.8, byVolt:false }
+};
+// Perkiraan isi Li-ion dari tegangan diam per sel (tabel pendekatan; tiap jenis sel sedikit berbeda)
+const SOC_TABLE = [[3.27,0],[3.61,5],[3.69,10],[3.73,20],[3.77,30],[3.80,40],[3.84,50],[3.87,60],[3.95,70],[4.02,80],[4.11,90],[4.20,100]];
+function socFromVolt(vCell, full){
+  const v = vCell * 4.2 / full;                       // LiHV diskalakan ke kurva 4.20 V
+  let k = SOC_TABLE.findIndex(([x]) => v <= x);
+  if (k < 0) return 100;
+  if (k === 0) return 0;
+  const [x0, y0] = SOC_TABLE[k-1], [x1, y1] = SOC_TABLE[k];
+  return y0 + (v - x0) / (x1 - x0) * (y1 - y0);
+}
+const BLEED_OHM = 2000;               // resistor "202" di output; arusnya mungkin ikut terbaca di I-OUT
+const BACKUP_KEY = 'sk150_chargeBackup';
+const CHG_SAVE = ['chChem','chCells','chCustom','chCap','chAmps','chPct','chTail','chTemp','chHours','chSound'];
+const CHG_KEY = 'sk150_chg2';
+// Profil baterai buatan pengguna: seluruh setelan cas kecuali suara notifikasi
+const PROF_KEY = 'sk150_profiles';
+const PROF_FIELDS = ['chCells','chChem','chCustom','chCap','chAmps','chPct','chTail','chTemp','chHours'];
+const DEFAULT_HOURS = 12;
+
+const Charger = {
+  open:false, state:'idle', busy:false, c:null, last:null, backup:null, q:0, t0:0, tPrev:0, seen:0,
+  tailSince:0, lostSince:0, vStop:0, stopAt:0, needOff:false, offBusy:false, why:null, elapsed:0,
+  tailHold:60000, lostHold:5000, linkLimit:10000,
+  // persentase: jeda ukur hambatan, laju naik maksimum (%/detik), penghalusan, rentang data sisa waktu
+  rDelay:30000, rate:0.5, smooth:20000, etaSpan:60000,
+  profiles:[], prof:'', shown:null, goal:0, R:null, ref:null, cv:null, hist:[], ocv:null, pre:false, preAmps:0, fullAt:0, tEst:0,
+  audio:null, alarmKind:null, alarmTimer:0, muted:false, linkTimer:0,
+
+  get reason(){ return this.why ? this.why() : ''; },
+  get running(){ return ['starting','charging','stopping'].includes(this.state); },
+
+  cfg(){
+    const custom = $('chCells').value === 'custom';
+    const chem = CHEM[$('chChem').value] || CHEM.liion;
+    const cells = custom ? 0 : Number($('chCells').value);
+    const byVolt = !custom && chem.byVolt;
+    // 80-99% hanya bisa lewat tegangan (Li-ion/LiHV): tiap 70 mV/sel di bawah penuh
+    // mengurangi kapasitas sekitar 10% (Battery University BU-808)
+    const pct = byVolt ? Number($('chPct').value) : 100;
+    const cellV = custom ? 0 : chem.full - (100 - pct) / 10 * 0.07;
+    const target = custom ? parseNum($('chCustom').value) : Math.round(cellV * cells * 100) / 100;
+    const capIn = $('chCap').value.trim();
+    const cap = capIn ? parseNum(capIn) / 1000 : 0;           // Ah, 0 = tidak diketahui
+    const amps = parseNum($('chAmps').value);
+    const hoursIn = $('chHours').value.trim();
+    const hours = hoursIn ? parseNum(hoursIn) : DEFAULT_HOURS;
+    const bleed = target / BLEED_OHM;
+    return {
+      custom, chem, cells, pct, byVolt, cellV, target, cap, amps, hours, bleed,
+      tail: Math.max(amps * Number($('chTail').value) / 100, bleed + 0.01),     // cara TP4056: % dari arus cas
+      lost: bleed + 0.008,
+      maxAh: cap ? cap * 1.3 : Infinity,
+      tempMax: Number($('chTemp').value)
+    };
+  },
+  problem(c){
+    if (!(c.target >= 0.5 && c.target <= 40)) return tr('Tegangan target harus 0.50–40.00 V.', 'Target voltage must be 0.50–40.00 V.');
+    if (c.cap !== 0 && !(c.cap >= 0.02 && c.cap <= 1000)) return tr('Kapasitas minimal 20 mAh, atau kosongkan bila tidak diketahui.', 'Capacity must be at least 20 mAh, or leave it empty if unknown.');
+    if (!(c.amps >= 0.02 && c.amps <= 8)) return tr('Arus charge harus 0.02–8.00 A.', 'Charge current must be 0.02–8.00 A.');
+    if (c.target * c.amps > 150) return tr(`Daya ${(c.target * c.amps).toFixed(0)} W melebihi 150 W. Turunkan arus charge.`, `${(c.target * c.amps).toFixed(0)} W exceeds 150 W. Lower the charge current.`);
+    if (!(c.amps > c.tail * 1.5)) return tr('Arus charge terlalu kecil untuk tegangan ini. Naikkan arus charge.', 'Charge current is too small for this voltage. Raise the charge current.');
+    if (!(c.hours >= 0.1 && c.hours <= 99.9)) return tr('Batas waktu harus 0.1–99.9 jam.', 'Time limit must be 0.1–99.9 hours.');
+    return '';
+  },
+
+  label(){ text('chgBtn', this.open ? tr('Keluar Charger', 'Exit Charger') : tr('Mode Charger', 'Charger Mode')); },
+
+  /* ---------- masuk / keluar layar ---------- */
+  enter(){
+    this.open = true;
+    this.prev = { compact:View.compact, win:$('win').value, detail:Chart.detail };
+    document.body.classList.add('charger');
+    for (const id of ['basis','side','logCard']) $(id).hidden = true;
+    $('chgStatus').hidden = $('chgSetup').hidden = false;
+    $('viewBtn').hidden = true; this.label();
+    $('win').value = '900'; Chart.setDetail(false);
+    View.set(true, false);
+    this.paint();
+  },
+  async exit(){
+    if (this.running || this.busy){ toast(tr('Hentikan charge dulu sebelum keluar.', 'Stop charging before leaving.'), 'warn'); return; }
+    if (this.backup && S.regs){
+      if (!await confirmBox(tr('BATERAI SUDAH DICABUT?', 'BATTERY REMOVED?'), tr('Setelan modul akan dikembalikan seperti sebelum charge. Pastikan baterai sudah dicabut.', 'Module settings will return to what they were before charging. Make sure the battery is removed.'), tr('Sudah dicabut', 'Removed'))) return;
+      this.stopAlarm(); this.vStop = 0;
+      if (!await this.restore()) return;
+    }
+    this.open = false; this.state = 'idle'; this.vStop = 0;
+    document.body.classList.remove('charger');
+    for (const id of ['basis','side','logCard']) $(id).hidden = false;
+    $('chgStatus').hidden = $('chgSetup').hidden = true;
+    $('viewBtn').hidden = false; this.label();
+    $('win').value = this.prev.win; Chart.setDetail(this.prev.detail);
+    View.set(this.prev.compact, false);
+    this.paint();
+  },
+
+  /* ---------- mulai ---------- */
+  async start(){
+    if (this.busy || this.running) return;
+    if (!S.mode || !S.regs){ toast(tr('Hubungkan modul dulu.', 'Connect the module first.'), 'warn'); return; }
+    const c = this.cfg(), why = this.problem(c);
+    if (why){ toast(why, 'bad'); return; }
+    if (isOn()){ toast(tr('Output masih ON. Cabut baterai, matikan output, lalu sambungkan lagi.', 'The output is still ON. Remove the battery, turn the output off, then reconnect.'), 'bad'); return; }
+    if (S.regs[REG.PROTECT]){ toast(tr('Proteksi modul masih aktif. Clear proteksi dulu.', 'A module protection is still active. Clear it first.'), 'bad'); return; }
+    this.audioInit();
+    const session = S.session;
+    this.busy = true; this.stopAlarm(); this.paint();
+    try {
+      const readV = async () => (await Bus.read(REG.VOUT, 1, { prio:1 }))[0] / 100;
+      let vbat = await readV();
+      const check = v => {
+        if (v < 0.5) return tr('Baterai tidak terdeteksi (0 V). Cek sambungan dan polaritas, atau BMS sedang memutus.', 'No battery detected (0 V). Check wiring and polarity, or the BMS has cut off.');
+        if (!c.custom){
+          const per = v / c.cells;
+          if (per > c.chem.full + 0.05) return tr(`Terbaca ${v.toFixed(2)} V, terlalu tinggi untuk ${c.cells}S. Cek jumlah sel.`, `Reads ${v.toFixed(2)} V, too high for ${c.cells}S. Check the cell count.`);
+          if (per < c.chem.min) return tr(`Terbaca ${v.toFixed(2)} V (${per.toFixed(2)} V/sel), terlalu rendah. Cek jumlah sel; kalau benar, sel terlalu kosong untuk dicas di sini.`, `Reads ${v.toFixed(2)} V (${per.toFixed(2)} V/cell), too low. Check the cell count; if correct, the cell is too deeply discharged to charge here.`);
+        }
+        if (v > c.target + 0.02) return tr(`Baterai ${v.toFixed(2)} V sudah di atas target ${c.target.toFixed(2)} V. Tidak perlu dicas.`, `Battery ${v.toFixed(2)} V is already above the ${c.target.toFixed(2)} V target. No need to charge.`);
+        return '';
+      };
+      let bad = check(vbat);
+      if (bad){ toast(bad, 'bad'); return; }
+      const lines = [
+        ...(c.cells > 1 || c.custom ? [tr('2 sel ke atas: pastikan baterai punya BMS dengan balancing.', '2 cells or more: make sure the battery has a BMS with balancing.')] : []),
+        tr(`Terbaca ${vbat.toFixed(2)} V`, `Reads ${vbat.toFixed(2)} V`) + (c.custom ? '' : tr(` = ${(vbat / c.cells).toFixed(2)} V/sel untuk ${c.cells}S`, ` = ${(vbat / c.cells).toFixed(2)} V/cell for ${c.cells}S`)),
+        `Target ${c.target.toFixed(2)} V, ${tr('arus', 'current')} ${c.amps.toFixed(2)} A${c.cap ? ` (${(c.amps / c.cap).toFixed(2)}C)` : ''}, cut off ${c.pct}%`,
+        tr('Jumlah sel benar dan polaritas tidak terbalik?', 'Is the cell count right and the polarity not reversed?')
+      ];
+      if (!c.custom && vbat / c.cells < c.chem.low) lines.splice(-1, 0, tr(`Sel kosong: diisi arus kecil dulu sampai ${c.chem.low.toFixed(1)} V/sel.`, `Empty cell: charged at low current first, up to ${c.chem.low.toFixed(1)} V/cell.`));
+      if (c.cap && c.amps > c.cap) lines.splice(-1, 0, tr('PERINGATAN: arus di atas 1C. Cek datasheet sel.', 'WARNING: current above 1C. Check the cell datasheet.'));
+      if (!await confirmBox(tr('MULAI CHARGE', 'START CHARGING'), lines.join('\n'), tr('Mulai', 'Start')) || session !== S.session) return;
+      vbat = await readV();                           // baterai bisa dicabut/diganti saat dialog terbuka
+      bad = check(vbat);
+      if (bad){ toast(bad, 'bad'); return; }
+
+      this.state = 'starting'; this.c = c;
+      // titik awal persentase: tegangan diam, dibaca saat output masih OFF
+      this.shown = c.byVolt ? Math.min(c.pct - 1, socFromVolt(vbat / c.cells, c.chem.full)) : null;
+      this.goal = this.shown || 0; this.R = this.ocv = this.cv = null; this.hist = [];
+      this.ref = { v:vbat, i:0 };
+      this.preAmps = Math.max(c.amps * 0.1, c.lost + 0.015);
+      this.pre = !c.custom && vbat / c.cells < c.chem.low && this.preAmps < c.amps;
+      this.paint();
+      const g = await readGroup(0);
+      if (!this.backup){
+        const now = await Bus.read(REG.VSET, 2, { prio:1 });
+        this.saveBackup({ vset:now[0], iset:now[1], m0:g.raw, hasClose:g.hasClose });
+      }
+      c.vRaw = Math.round(c.target * 100); c.iRaw = Math.round((this.pre ? this.preAmps : c.amps) * iScale());
+      await Bus.write(REG.ISET, c.iRaw);
+      await Bus.write(REG.VSET, c.vRaw);
+      this.base = await this.counters();
+      await this.writeLimits(c, this.base);
+      const back = await Bus.read(REG.VSET, 2, { prio:1 });
+      if (back[0] !== c.vRaw || back[1] !== c.iRaw) throw new Error(tr('modul tidak menerima V-SET / I-SET', 'the module did not accept V-SET / I-SET'));
+      if (session !== S.session) return;
+      Chart.clear();
+      await Bus.write(REG.ONOFF, 1, { retries:0 });
+      if (session !== S.session) return;
+      this.q = 0; this.t0 = this.tPrev = this.seen = this.fullAt = this.tEst = Date.now();
+      this.tailSince = this.lostSince = this.vStop = 0; this.needOff = false; this.rebased = false; this.why = null;
+      this.state = 'charging';
+      this.watchLink();
+      toast(tr('Charge dimulai.', 'Charging started.'));
+    } catch (e) {
+      if (session === S.session){ await this.turnOff(); toast(tr('Gagal memulai charge: ', 'Could not start charging: ') + e.message, 'bad'); }
+    } finally {
+      this.busy = false;
+      if (this.state === 'starting') this.state = 'idle';
+      this.paint();
+    }
+  },
+  async counters(){
+    const r = await Bus.read(REG.AH, 7, { prio:1 });          // AH(2), WH(2), jam, menit, detik
+    return { mah:u32(r[0], r[1]), secs:r[4] * 3600 + r[5] * 60 + r[6] };
+  },
+  /* Proteksi modul sebagai cadangan bila PC / Bluetooth putus. Alamat M0 = setelan aktif. */
+  async writeLimits(c, base){
+    const b = this.backup, ovp = Math.min(42, c.target + Math.max(0.2, c.target * 0.015));
+    const ocp = Math.min(8.2, c.amps + Math.max(0.2, c.amps * 0.2));
+    const mins = Math.min(99 * 60 + 59, Math.ceil(base.secs / 60 + c.hours * 60 + 5));
+    const mah = c.cap ? Math.round(base.mah + c.maxAh * 1000) : b.m0[8] + b.m0[9] * 65536;
+    const vals = [Math.round(ovp * 100), Math.round(ocp * iScale()), b.m0[5], Math.floor(mins / 60), mins % 60, mah % 65536, Math.floor(mah / 65536)];
+    await Bus.writeMulti(groupBase(0) + 3, vals);
+    // bit0 = OHP selalu aktif; bit1 = OAH hanya bila kapasitas diisi (tanpa itu batas lama bisa memutus terlalu dini)
+    const want = (bit, on) => (CLOSE_BIT_MEANS_OFF ? !on : on) ? bit : 0;
+    if (b.hasClose) await Bus.write(groupBase(0) + 14, (b.m0[14] & ~3) | want(1, true) | want(2, !!c.cap));
+    const back = await Bus.read(groupBase(0) + 3, 7, { prio:1 });
+    if (vals.some((x, k) => back[k] !== x)) throw new Error(tr('proteksi cadangan tidak tersimpan di modul', 'backup protections were not stored in the module'));
+  },
+
+  /* ---------- pemantauan (dipanggil tiap ada data dari modul) ---------- */
+  tick(r){
+    const now = Date.now(), v = r[REG.VOUT] / 100, i = r[REG.IOUT] / iScale(), t = s16(r[REG.TEX]);
+    this.last = { v, i, p:r[REG.POWER] / S.powerScale, temp:t >= 8880 ? null : t / 10 };
+    this.seen = now;
+    if (this.alarmKind === 'link') this.stopAlarm();
+    if (this.state === 'charging') this.watch(r, now);
+    else if (!this.running){
+      if (this.needOff && r[REG.ONOFF] && !this.offBusy) this.turnOff().then(ok => { if (ok) this.needOff = false; });
+      if (this.vStop > 1 && now - this.stopAt > 1500 && v < this.vStop * 0.75 && !r[REG.ONOFF]) this.removed();
+    }
+    this.paint();
+  },
+  watch(r, now){
+    const c = this.c, { v, i, temp } = this.last, age = now - this.t0;
+    this.q += i * Math.min(5, (now - this.tPrev) / 1000) / 3600; this.tPrev = now;
+    const settled = now - this.fullAt > 3000;                 // arus baru saja dinaikkan dari pra-cas
+    let bad = null, done = null, gone = false;
+    if (r[REG.PROTECT]){ const code = PROTECT_NAMES[r[REG.PROTECT]] || r[REG.PROTECT]; bad = () => tr(`Proteksi modul aktif: ${code}.`, `Module protection active: ${code}.`); }
+    else if (v > c.target + Math.max(0.15, c.target * 0.01)) bad = () => tr(`Tegangan ${v.toFixed(2)} V melebihi target.`, `Voltage ${v.toFixed(2)} V exceeds the target.`);
+    else if (c.tempMax && temp !== null && temp > c.tempMax) bad = () => tr(`Suhu probe ${temp.toFixed(1)} °C melebihi batas.`, `Probe temperature ${temp.toFixed(1)} °C is over the limit.`);
+    else if (age > c.hours * 3600e3) bad = () => tr('Batas waktu tercapai.', 'Time limit reached.');
+    else if (this.q > c.maxAh) bad = () => tr('Batas kapasitas (130%) tercapai.', 'Capacity limit (130%) reached.');
+    else if (age > 3000){
+      if (!r[REG.ONOFF]) bad = () => tr('Output dimatikan di luar aplikasi.', 'The output was turned off outside the app.');
+      else if (settled && (r[REG.VSET] !== c.vRaw || r[REG.ISET] !== c.iRaw)) bad = () => tr('V-SET / I-SET diubah di modul.', 'V-SET / I-SET was changed on the module.');
+      else if (i <= c.lost){
+        this.lostSince ||= now;
+        if (now - this.lostSince >= this.lostHold){
+          gone = true;
+          bad = () => tr('Arus hilang: baterai terlepas, BMS memutus, atau baterai memang sudah penuh.', 'Current gone: battery removed, BMS cut off, or the battery was already full.');
+        }
+      } else this.lostSince = 0;
+      // Modul yang menghitung ulang Ah/waktu dari nol saat ON: batas cadangan disesuaikan sekali.
+      if (!bad && !this.rebased && age > 4000){
+        this.rebased = true;
+        const mah = u32(r[REG.AH], r[REG.AH+1]), secs = r[REG.H] * 3600 + r[REG.M] * 60 + r[REG.S];
+        if (mah < this.base.mah || secs < this.base.secs) this.writeLimits(c, { mah:0, secs:0 }).catch(e => log('err', tr('Batas cadangan: ', 'Backup limits: ') + e.message));
+      }
+    }
+    if (!bad && age > 3000){
+      if (this.pre){
+        this.tailSince = 0;
+        if (v / c.cells >= c.chem.low + 0.05) this.fullCurrent(now);
+      } else {
+        this.estimate(r, now);
+        if (settled && v >= c.target - 0.05 && i > c.lost && i <= c.tail * (this.tailSince ? 1.05 : 1)){
+          this.tailSince ||= now;
+          if (now - this.tailSince >= this.tailHold) done = () => c.pct >= 100 ? tr('Baterai penuh.', 'Battery full.') : tr(`Target ${c.pct}% tercapai.`, `Target ${c.pct}% reached.`);
+        } else this.tailSince = 0;
+      }
+    }
+    if (bad) this.finish(bad, false, true, !gone);
+    else if (done) this.finish(done, true);
+  },
+  fullCurrent(now){
+    const c = this.c;
+    this.ref = { v:this.last.v, i:this.last.i };             // lompatan arus ini dipakai mengukur hambatan
+    this.pre = false; this.fullAt = now;
+    c.iRaw = Math.round(c.amps * iScale());
+    Bus.write(REG.ISET, c.iRaw).catch(e => this.finish(() => tr('Gagal menaikkan arus: ', 'Could not raise the current: ') + e.message, false));
+  },
+
+  /* Persentase tanpa kapasitas, arus tidak diubah:
+     CC: tegangan diam = terbaca - arus x hambatan (diukur sekali di awal), lalu tabel Li-ion.
+     CV: dari turunnya arus (kira-kira eksponensial, jadi dihitung logaritmik).
+     Angka tidak pernah turun dan naiknya dibatasi supaya tidak melompat. */
+  estimate(r, now){
+    const c = this.c, { v, i } = this.last, dt = Math.min(5000, now - this.tEst); this.tEst = now;
+    const inCv = !r[REG.CVCC] && v >= c.target - 0.05 && now - this.fullAt > 3000;
+    if (this.R === null && i - this.ref.i > 0.015 && (inCv || now - this.fullAt >= this.rDelay))
+      this.R = Math.max(0, (v - this.ref.v) / (i - this.ref.i));
+    if (inCv && !this.cv) this.cv = { i0:i, p0:c.byVolt ? Math.min(c.pct - 1, Math.max(this.shown, this.goal)) : 0 };
+    if (this.cv){
+      const prog = this.cv.i0 > c.tail ? Math.max(0, Math.min(1, Math.log(this.cv.i0 / Math.max(i, c.tail)) / Math.log(this.cv.i0 / c.tail))) : 1;
+      this.goal = this.cv.p0 + (c.pct - 1 - this.cv.p0) * prog;
+      const last = this.hist[this.hist.length-1];
+      if (i > 0 && (!last || now - last.t >= this.etaSpan / 12)){
+        this.hist.push({ t:now, i });
+        while (this.hist.length > 2 && now - this.hist[0].t > this.etaSpan * 3) this.hist.shift();
+      }
+    } else if (c.byVolt && this.R !== null){
+      const open = (v - i * this.R) / c.cells;
+      this.ocv = this.ocv === null ? open : this.ocv + (open - this.ocv) * Math.min(1, dt / this.smooth);
+      // polarisasi masih bertambah setelah hambatan diukur, jadi fase CC dibatasi di 85% dari target
+      this.goal = Math.min(c.pct * 0.85, socFromVolt(this.ocv, c.chem.full));
+    }
+    if (!c.byVolt && !this.cv) return;                        // LiFePO4 / custom: fase CC tidak bisa ditebak
+    this.shown = this.shown === null ? 0 : this.shown;
+    const goal = Math.min(c.pct - 1, this.goal);
+    if (goal > this.shown) this.shown = Math.min(goal, this.shown + this.rate * dt / 1000);
+  },
+  eta(){
+    const a = this.hist[0], b = this.hist[this.hist.length-1], c = this.c;
+    if (!a || b.t - a.t < this.etaSpan || !(b.i < a.i * 0.97)) return null;
+    return (b.t - a.t) / Math.log(a.i / b.i) * Math.max(0, Math.log(b.i / c.tail)) + this.tailHold;
+  },
+  async turnOff(){
+    this.offBusy = true;
+    try {
+      for (let k = 0; k < 3 && S.mode; k++){
+        try {
+          await Bus.write(REG.ONOFF, 0, { prio:3 });
+          if (!(await Bus.read(REG.ONOFF, 1, { prio:3 }))[0]){ if (S.regs) S.regs[REG.ONOFF] = 0; return true; }
+        } catch {}
+      }
+      return false;
+    } finally { this.offBusy = false; }
+  },
+  async finish(why, ok, alarm = true, watchRemoval = true){
+    if (this.state !== 'charging') return;
+    this.state = 'stopping';
+    const vStop = this.last?.v || 0;
+    this.elapsed = Date.now() - this.t0; this.why = why; this.paint();
+    const off = await this.turnOff();
+    if (this.state !== 'stopping') return;                  // koneksi terputus di tengah jalan
+    this.state = ok ? 'done' : 'stopped';
+    // Bila baterai sudah terlepas (arus hilang), jangan tutup notifikasi otomatis agar alasannya terbaca.
+    this.vStop = watchRemoval ? vStop : 0; this.stopAt = Date.now(); this.needOff = !off;
+    log('info', `${tr('Charge berhenti', 'Charging stopped')}: ${this.reason} (${(this.q * 1000).toFixed(0)} mAh, ${this.hms(this.elapsed)})`);
+    if (!off) this.alarm('fail', tr('MATIKAN MODUL!', 'TURN THE MODULE OFF!'), tr('Output GAGAL dimatikan. Tekan tombol power di modul, lalu cabut baterai.', 'The output could NOT be turned off. Press the power button on the module, then remove the battery.'));
+    else if (alarm) this.alarm('done', ok ? tr('SEGERA CABUT BATERAI', 'REMOVE THE BATTERY NOW') : tr('BERHENTI, CABUT BATERAI', 'STOPPED, REMOVE BATTERY'), `${this.reason} ` + tr(`Masuk ${(this.q * 1000).toFixed(0)} mAh dalam ${this.hms(this.elapsed)}.`, `Added ${(this.q * 1000).toFixed(0)} mAh in ${this.hms(this.elapsed)}.`));
+    else toast(tr('Charge dihentikan. Cabut baterai.', 'Charging stopped. Remove the battery.'), 'warn');
+    this.paint();
+  },
+  removed(){
+    this.vStop = 0; this.stopAlarm();
+    toast(tr('Baterai dicabut.', 'Battery removed.'));
+    this.restore().then(() => this.paint());
+  },
+
+  /* ---------- setelan asli modul ---------- */
+  saveBackup(b){
+    this.backup = b;
+    try { b ? localStorage.setItem(BACKUP_KEY, JSON.stringify(b)) : localStorage.removeItem(BACKUP_KEY); } catch {}
+  },
+  async restore(){
+    const b = this.backup;
+    if (!b) return true;
+    if (!S.mode || !S.regs){ toast(tr('Hubungkan modul untuk memulihkan setelan.', 'Connect the module to restore its settings.'), 'warn'); return false; }
+    try {
+      if ((await Bus.read(REG.ONOFF, 1, { prio:1 }))[0]){ toast(tr('Matikan output dulu sebelum memulihkan setelan.', 'Turn the output off before restoring settings.'), 'warn'); return false; }
+      await Bus.writeMulti(groupBase(0) + 3, b.m0.slice(3, 10));
+      if (b.hasClose) await Bus.write(groupBase(0) + 14, b.m0[14]);
+      await Bus.write(REG.ISET, b.iset);
+      await Bus.write(REG.VSET, b.vset);
+      this.saveBackup(null);
+      toast(tr('Setelan modul dipulihkan.', 'Module settings restored.'));
+      return true;
+    } catch (e) { toast(tr('Gagal memulihkan setelan: ', 'Could not restore settings: ') + e.message, 'bad'); return false; }
+    finally { this.paint(); }
+  },
+
+  /* ---------- koneksi ---------- */
+  watchLink(){
+    Timer.clear(this.linkTimer);
+    const beat = () => {
+      if (this.state !== 'charging') return;
+      if (!this.alarmKind && Date.now() - this.seen > this.linkLimit)
+        this.alarm('link', tr('KONEKSI HILANG', 'CONNECTION LOST'), tr('Tidak ada data dari modul. Modul MASIH mengecas. Cek koneksi, atau matikan dari tombol modul.', 'No data from the module. It is STILL charging. Check the connection, or turn it off with the module button.'));
+      this.linkTimer = Timer.set(beat, 500);
+    };
+    beat();
+  },
+  onDisconnect(){
+    if (!this.running) return;
+    this.state = 'stopped'; this.vStop = 0; this.why = () => tr('Koneksi terputus saat mengecas.', 'Connection lost while charging.');
+    this.alarm('fail', tr('KONEKSI TERPUTUS', 'DISCONNECTED'), tr('Output modul mungkin masih ON. Matikan dari tombol power di modul, lalu cabut baterai.', 'The module output may still be ON. Turn it off with the module power button, then remove the battery.'));
+    this.paint();
+  },
+
+  /* ---------- notifikasi ---------- */
+  audioInit(){
+    try { this.audio ||= new AudioContext(); this.audio.resume(); } catch {}
+  },
+  beep(){
+    const a = this.audio;
+    if (!a) return;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.12;
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.3);
+  },
+  alarm(kind, title, message){
+    this.stopAlarm();
+    this.alarmKind = kind; this.muted = false;
+    text('aTitle', title); text('aText', message);
+    text('aOk', kind === 'done' ? tr('Baterai sudah dicabut', 'Battery removed') : tr('Tutup', 'Close'));
+    $('aMute').hidden = $('chSound').value !== 'on';
+    if (!$('alarmDlg').open) $('alarmDlg').showModal();
+    let flip = false;
+    const loop = () => {
+      if (!this.alarmKind) return;
+      flip = !flip;
+      document.title = flip ? '⚠ ' + title : 'SK150 PRO/C BENCH';
+      if (flip && !this.muted && $('chSound').value === 'on') this.beep();
+      this.alarmTimer = Timer.set(loop, 450);
+    };
+    loop();
+  },
+  stopAlarm(){
+    this.alarmKind = null; Timer.clear(this.alarmTimer);
+    document.title = 'SK150 PRO/C BENCH';
+    if ($('alarmDlg').open) $('alarmDlg').close();
+  },
+
+  /* ---------- tampilan ---------- */
+  hms(ms){ const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; },
+  paint(){
+    $('chBackupBanner').hidden = !(this.backup && S.regs && !this.open);
+    if (!this.open) return;
+    const running = this.running, c = running || this.state !== 'idle' ? this.c || this.cfg() : this.cfg();
+    const x = S.mode && S.regs ? this.last : null;
+    const busyText = tr('MENGECAS', 'CHARGING');
+    const badge = this.state === 'charging' ? (this.pre ? tr('PRA-CAS', 'PRE-CHARGE') : `${busyText} · ${S.regs?.[REG.CVCC] ? 'CC' : 'CV'}`)
+      : { idle:tr('SIAP', 'READY'), starting:tr('MEMULAI…', 'STARTING…'), stopping:tr('MEMATIKAN…', 'STOPPING…'), done:tr('SELESAI', 'DONE'), stopped:tr('BERHENTI', 'STOPPED') }[this.state];
+    text('chState', badge);
+    $('chState').className = 'badge ' + (this.state === 'charging' ? 'cv' : this.state === 'done' ? 'on' : this.state === 'stopped' ? 'prot' : '');
+    text('chV', x ? x.v.toFixed(2) : '--.--');
+    text('chCellV', x && !c.custom ? `${(x.v / c.cells).toFixed(2)} ${tr('V/sel', 'V/cell')}` : '');
+    text('chI', x ? x.i.toFixed(iDec()) : '-.---');
+    text('chQ', (this.q * 1000).toFixed(0));
+    text('chTarget', Number.isFinite(c.target) ? c.target.toFixed(2) + ' V' : '—');
+    text('chP', x ? x.p.toFixed(2) + ' W' : '—');
+    text('chTime', this.hms(running && this.state !== 'starting' ? Date.now() - this.t0 : this.state === 'idle' ? 0 : this.elapsed));
+    text('chTempNow', x && x.temp !== null ? (x.temp === 0 ? tr('Cek probe', 'Check probe') : x.temp.toFixed(1) + ' °C') : '—');   // 0.0 = probe tidak terbaca
+    text('chTailNow', Number.isFinite(c.tail) ? (c.tail * 1000).toFixed(0) + ' mA' : '—');
+    text('chR', this.state !== 'idle' && this.R !== null ? (this.R * 1000).toFixed(0) + ' mΩ' : '—');
+    this.bar(c, x);
+    let note = tr('Sambungkan baterai saat output OFF, cek tegangan yang terbaca, lalu Mulai.', 'Connect the battery while the output is OFF, check the voltage shown, then Start.');
+    if (this.state === 'charging'){
+      const left = this.cv ? this.eta() : null;
+      note = this.pre ? tr(`Sel kosong: dicas ${(this.preAmps * 1000).toFixed(0)} mA sampai ${c.chem.low.toFixed(1)} V/sel.`, `Empty cell: charging at ${(this.preAmps * 1000).toFixed(0)} mA up to ${c.chem.low.toFixed(1)} V/cell.`)
+        : this.tailSince ? tr(`Arus sudah di bawah batas, cut off dalam ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`, `Current is below the limit, cut off in ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`)
+        : this.cv ? tr('Fase CV. ', 'CV phase. ') + (left === null ? tr('Sisa waktu sedang dihitung…', 'Estimating time left…') : tr(`Sisa sekitar ${Math.max(1, Math.round(left / 60000))} menit.`, `About ${Math.max(1, Math.round(left / 60000))} min left.`))
+        : this.R === null ? tr('Fase CC. Mengukur hambatan baterai…', 'CC phase. Measuring battery resistance…')
+        : tr(`Fase CC. Cut off saat tegangan di target dan arus ≤ ${(c.tail * 1000).toFixed(0)} mA.`, `CC phase. Cut off when voltage is at target and current ≤ ${(c.tail * 1000).toFixed(0)} mA.`);
+    } else if (this.state === 'done' || this.state === 'stopped') note = this.reason + (this.backup ? tr(' Cabut baterai, lalu setelan modul dipulihkan.', ' Remove the battery, then the module settings are restored.') : '');
+    text('chNote', note);
+    text('chShare', c.byVolt ? `Cut off ${c.pct}% = target ${c.cellV.toFixed(2)} ${tr('V/sel', 'V/cell')}` : tr('Jenis ini: persentase hanya di fase CV', 'This type: percentage only in CV phase'));
+
+    const btn = $('chStartBtn');
+    btn.textContent = running ? 'STOP' : tr('MULAI CHARGE', 'START CHARGING');
+    btn.classList.toggle('danger', running);
+    btn.disabled = this.state === 'starting' || this.state === 'stopping' || this.busy || !(S.mode && S.regs);
+    for (const id of CHG_SAVE) if (id !== 'chSound') $(id).disabled = running || this.busy;
+    $('chProf').disabled = $('chProfSave').disabled = running || this.busy;
+    $('chProfDel').disabled = running || this.busy || !$('chProf').value;
+    $('chRestore').hidden = !(this.backup && !running && S.regs);
+    this.form(c, running);
+  },
+  /* Bar seperti durasi video: ujung kanan = persentase cut off yang dipilih (perkiraan). */
+  level(c, x){
+    if (this.state === 'done') return c.pct;
+    if (this.state === 'charging' || this.state === 'stopping' || this.state === 'stopped') return this.shown;
+    return c.byVolt && x && x.v >= 0.5 ? socFromVolt(x.v / c.cells, c.chem.full) : null;
+  },
+  bar(c, x){
+    const pct = this.level(c, x), known = pct !== null && Number.isFinite(pct);
+    const fill = known ? Math.max(0, Math.min(100, pct / c.pct * 100)) : 0;
+    text('chPctNow', known ? `${Math.floor(pct)}%` : '—');
+    text('chPctMax', `${c.pct}%`);
+    text('chPctLabel', c.byVolt ? tr('Baterai', 'Battery') : tr('Progres CV', 'CV progress'));
+    $('chBar').style.width = $('chKnob').style.left = fill + '%';
+    $('chKnob').style.transform = `translate(-${fill}%, -50%)`;            // tidak keluar dari ujung jalur
+    $('chKnob').hidden = !known;
+    $('chTrack').classList.toggle('full', this.state === 'done');
+    $('chTrack').setAttribute('aria-valuemax', c.pct);
+    $('chTrack').setAttribute('aria-valuenow', known ? Math.floor(pct) : 0);
+  },
+  form(c, running){
+    const custom = $('chCells').value === 'custom';
+    $('chCustomField').hidden = !custom; $('chChemField').hidden = custom;
+    $('chPct').disabled = running || this.busy || custom || !CHEM[$('chChem').value].byVolt;
+    if (running) return;
+    const now = this.cfg();
+    text('chPctOut', !now.byVolt ? tr('100% (80–99% hanya Li-ion/LiHV)', '100% (80–99% is Li-ion/LiHV only)') : now.pct >= 100 ? tr('100% (penuh)', '100% (full)') : `${now.pct}% ≈ ${now.cellV.toFixed(2)} ${tr('V/sel', 'V/cell')}`);
+    const why = this.problem(now);
+    text('chSum', why || `Target ${now.target.toFixed(2)} V · cut off ≤ ${(now.tail * 1000).toFixed(0)} mA · ${tr('batas', 'limit')} ${now.hours} ${tr('jam', 'h')}${now.cap ? ` / ${(now.maxAh * 1000).toFixed(0)} mAh` : ''}`);
+    $('chSum').classList.toggle('bad', !!why);
+  },
+
+  loadProfiles(){
+    try {
+      const d = JSON.parse(localStorage.getItem(PROF_KEY) || '{}');
+      this.profiles = (Array.isArray(d.list) ? d.list : []).filter(x => x && typeof x.name === 'string' && x.data);
+      this.prof = typeof d.sel === 'string' ? d.sel : '';
+    } catch {}
+  },
+  storeProfiles(){
+    try { localStorage.setItem(PROF_KEY, JSON.stringify({ sel:this.prof, list:this.profiles })); }
+    catch { toast(tr('Browser tidak mengizinkan penyimpanan; profil hilang saat halaman ditutup.', 'The browser blocks storage; profiles are lost when the page closes.'), 'warn'); }
+  },
+  showProfiles(){
+    const opts = [new Option(this.profiles.length ? tr('Pilih profil…', 'Choose profile…') : tr('Belum ada profil', 'No profiles yet'), '')];
+    for (const x of this.profiles){
+      const changed = x.name === this.prof && PROF_FIELDS.some(id => x.data[id] !== undefined && x.data[id] !== $(id).value);
+      opts.push(new Option(x.name + (changed ? tr(' (diubah)', ' (changed)') : ''), x.name));
+    }
+    $('chProf').replaceChildren(...opts);
+    $('chProf').value = this.profiles.some(x => x.name === this.prof) ? this.prof : '';
+    $('chProfDel').disabled = this.running || this.busy || !$('chProf').value;
+  },
+  initProfiles(changed){
+    this.loadProfiles();
+    $('chProf').onchange = () => {
+      const x = this.profiles.find(x => x.name === $('chProf').value);
+      this.prof = x ? x.name : ''; this.storeProfiles();
+      if (!x){ this.showProfiles(); return; }
+      for (const id of PROF_FIELDS){
+        const el = $(id), val = x.data[id];
+        if (typeof val === 'string' && (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === val))) el.value = val;
+      }
+      changed();
+      toast(tr(`Profil "${x.name}" dipakai. Periksa sebelum mulai.`, `Profile "${x.name}" applied. Check it before starting.`));
+    };
+    $('chProfSave').onclick = () => {
+      const c = this.cfg();
+      $('profName').value = this.prof;
+      text('profInfo', `${c.custom ? 'Custom' : c.cells + 'S'} · ${c.target.toFixed(2)} V · ${c.amps.toFixed(2)} A · cut off ${c.pct}%. ` + tr('Nama yang sama akan ditimpa.', 'An existing name is overwritten.'));
+      $('profDlg').showModal(); $('profName').select();
+    };
+    $('profNo').onclick = () => $('profDlg').close();
+    $('profForm').onsubmit = e => {
+      e.preventDefault();
+      const name = $('profName').value.trim();
+      if (!name){ toast(tr('Isi nama profil.', 'Enter a profile name.'), 'warn'); return; }
+      const why = this.problem(this.cfg());
+      if (why){ toast(why, 'bad'); return; }
+      const data = Object.fromEntries(PROF_FIELDS.map(id => [id, $(id).value]));
+      this.profiles = [...this.profiles.filter(x => x.name !== name), { name, data }].sort((a, b) => a.name.localeCompare(b.name));
+      this.prof = name; this.storeProfiles(); this.showProfiles();
+      $('profDlg').close();
+      toast(tr(`Profil "${name}" disimpan.`, `Profile "${name}" saved.`));
+    };
+    $('chProfDel').onclick = async () => {
+      const name = $('chProf').value;
+      if (!name || !await confirmBox(tr('HAPUS PROFIL', 'DELETE PROFILE'), tr(`Hapus profil "${name}"?`, `Delete profile "${name}"?`), tr('Hapus', 'Delete'))) return;
+      this.profiles = this.profiles.filter(x => x.name !== name);
+      this.prof = ''; this.storeProfiles(); this.showProfiles();
+    };
+    this.showProfiles();
+  },
+  init(){
+    try { this.backup = JSON.parse(localStorage.getItem(BACKUP_KEY)); } catch {}
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHG_KEY) || '{}');
+      for (const id of CHG_SAVE) if (typeof saved[id] === 'string') $(id).value = saved[id];
+    } catch {}
+    const changed = () => {
+      try { localStorage.setItem(CHG_KEY, JSON.stringify(Object.fromEntries(CHG_SAVE.map(id => [id, $(id).value])))); } catch {}
+      if (!this.running){ if (this.state !== 'idle' && !this.vStop) this.state = 'idle'; this.paint(); this.form(this.cfg(), false); }
+      this.showProfiles();
+    };
+    for (const id of CHG_SAVE){ $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); }
+    this.initProfiles(changed);
+    $('chgBtn').onclick = () => { if (this.open) this.exit(); else $('polDlg').showModal(); };
+    $('polNo').onclick = () => $('polDlg').close();
+    $('polYes').onclick = () => { $('polDlg').close(); this.audioInit(); this.enter(); };
+    $('chStartBtn').onclick = () => {
+      if (this.state === 'charging') this.finish(() => tr('Dihentikan pengguna.', 'Stopped by user.'), false, false);
+      else this.start();
+    };
+    $('chRestore').onclick = $('chBackupBtn').onclick = async () => {
+      if (!await confirmBox(tr('BATERAI SUDAH DICABUT?', 'BATTERY REMOVED?'), tr('Setelan modul akan dikembalikan seperti sebelum charge. Pastikan tidak ada baterai di output.', 'Module settings will return to what they were before charging. Make sure no battery is on the output.'), tr('Sudah dicabut', 'Removed'))) return;
+      this.stopAlarm(); this.vStop = 0;
+      if (await this.restore()){ this.state = 'idle'; this.paint(); }
+    };
+    $('chTest').onclick = () => { this.audioInit(); this.beep(); };
+    $('aMute').onclick = () => { this.muted = true; $('aMute').hidden = true; };
+    $('aOk').onclick = () => {
+      if (this.alarmKind === 'done'){ this.removed(); return; }
+      if (this.alarmKind === 'link') this.seen = Date.now();      // ingatkan lagi bila 10 s kemudian masih putus
+      this.stopAlarm();
+    };
+    $('alarmDlg').addEventListener('cancel', e => e.preventDefault());
+    window.addEventListener('beforeunload', e => { if (this.running){ e.preventDefault(); e.returnValue = ''; } });
+    this.paint();
+  }
+};
+
+/* =========================================================
+   10. Tombol koneksi & inisialisasi
+   ========================================================= */
+function portLabel(p){
+  const i = p.getInfo();
+  if (i.bluetoothServiceClassId) return 'Bluetooth SPP';
+  return i.usbVendorId ? `USB ${i.usbVendorId.toString(16).padStart(4,'0')}:${(i.usbProductId||0).toString(16).padStart(4,'0')}` : 'serial port';
+}
+async function pickPort(){
+  try { S.port = await navigator.serial.requestPort(); setConnUI(); return true; }
+  catch (e) { if (e.name !== 'NotFoundError') toast(tr('Gagal memilih port: ', 'Could not select the port: ') + e.message, 'bad'); return false; }
+}
+$('pickBtn').onclick = pickPort;
+const HP = /Android/i.test(navigator.userAgent) || /[?&]hp\b/.test(location.search);
+document.documentElement.classList.toggle('hp', HP);
+if (HP){
+  $('noSerial').textContent = 'Browser ini belum mendukung Web Serial. Pakai Chrome versi 138 atau lebih baru dan buka dari alamat https.';
+  $('noSerial').dataset.en = 'This browser does not support Web Serial. Use Chrome 138 or newer and open the page from an https address.';
+}
+let connecting = false;
+$('connectBtn').onclick = async () => {
+  if (connecting) return;
+  if (S.mode){
+    if (Charger.running){
+      if (!await confirmBox(tr('CHARGE BERJALAN', 'CHARGING IN PROGRESS'), tr('Hentikan charge dan putuskan koneksi?', 'Stop charging and disconnect?'), tr('Hentikan', 'Stop'))) return;
+      await Charger.finish(() => tr('Dihentikan saat Disconnect.', 'Stopped by Disconnect.'), false, false);
+    }
+    return disconnect(false);
+  }
+  const slave = Number($('slave').value);
+  if (!Number.isInteger(slave) || slave < 1 || slave > 255){ toast(tr('Slave address harus 1–255.', 'Slave address must be 1–255.'), 'bad'); return; }
+  connecting = true;
+  try {
+    if (!S.port && !await pickPort()) return;
+    const io = new SerialTransport(S.port, () => disconnect(true));
+    await io.open(Number($('baud').value));
+    text('connState', tr('Membuka port…', 'Opening port…'));
+    await sleep(800);               // beri waktu link Bluetooth siap
+    await connect(io);
+  } catch (e) { toast(tr('Gagal membuka port: ', 'Could not open the port: ') + e.message + (HP ? tr('. Pastikan JDY-31 sudah dipasangkan dan tidak sedang dipakai aplikasi lain.', '. Make sure the JDY-31 is paired and not in use by another app.') : tr('. Pastikan WuzhiPower sudah di-Break atau ditutup.', '. Make sure WuzhiPower is on Break or closed.')), 'bad'); }
+  finally { connecting = false; }
+};
+$('logClear').onclick = () => $('log').textContent = '';
+$('logCopy').onclick = () => navigator.clipboard.writeText([...$('log').children].map(e => e.textContent).join('\n'))
+  .then(() => toast(tr('Log disalin.', 'Log copied.')), () => toast(tr('Clipboard tidak tersedia.', 'Clipboard not available.'), 'bad'));
+if (!navigator.serial) $('noSerial').hidden = false;
+else {
+  navigator.serial.addEventListener('disconnect', e => {
+    if (e.target !== S.port) return;
+    if (S.mode) disconnect(true);
+    S.port = null; setConnUI();
+  });
+}
+/* Gambar ulang semua teks setelah bahasa diganti. */
+function setLang(lang){
+  LANG = lang;
+  try { localStorage.setItem('sk150_lang', lang); } catch {}
+  applyLang();
+}
+function applyLang(){
+  applyStatic();
+  for (const b of $('langPick').children) b.setAttribute('aria-pressed', b.dataset.v === LANG);
+  [...$('bgPick').children].forEach((b, k) => b.textContent = tr(BACKGROUNDS[k][1], BACKGROUNDS[k][2]));
+  if (S.regs) render(S.regs); else if (!S.mode) blankReadouts();
+  setConnUI(); View.label(); fsLabel(); buildDataGrid();
+  Charger.label(); Charger.paint(); Charger.showProfiles();
+  Theme.sync(); Chart.draw();
+}
+$('langPick').onclick = e => { const v = e.target.dataset.v; if (v) setLang(v); };
+buildColorUI(); Theme.load();
+Chart.setDetail(false);
+buildDataGrid(); blankReadouts(); setConnUI();
+let savedView = null;
+try { savedView = localStorage.getItem('sk150_view'); } catch {}
+View.set(!HP && (location.hash === '#ringkas' || savedView === 'compact'), !HP);
+Charger.init();
+applyLang();
+document.fonts?.ready.then(() => Chart.draw());
+</script>
+</body>
+</html>
