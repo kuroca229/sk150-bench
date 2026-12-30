@@ -338,6 +338,8 @@ body.charger.compact #chgSetup .field{display:flex}
 .chg-note{display:flex;justify-content:space-between;gap:12px;font-size:.76rem;font-weight:700}
 #chNote{margin:0}
 #chShare{white-space:nowrap;color:var(--muted)}
+#chR{margin:2px 0 0;font-size:.68rem;color:var(--muted)}
+body.charger.compact #chgStatus .small-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 #chCellV{font-size:.76rem;font-weight:700}
 #cText{white-space:pre-line}
 #polDlg,#alarmDlg{width:min(520px,calc(100vw - 20px))}
@@ -433,7 +435,7 @@ html.hp #chart{touch-action:pan-y}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v29</small>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v30</small>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -596,7 +598,6 @@ html.hp #chart{touch-action:pan-y}
       <div class="tile"><div class="lbl" data-en="Time">Waktu</div><div class="val num" id="chTime">00:00:00</div></div>
       <div class="tile"><div class="lbl" data-en="Probe temp">Suhu probe</div><div class="val num" id="chTempNow">—</div></div>
       <div class="tile"><div class="lbl" data-en="Cut off current">Arus cut off</div><div class="val num" id="chTailNow">—</div></div>
-      <div class="tile" title="Hambatan baterai + kabel + sekring, diukur di awal pengisian" data-en-title="Resistance of battery + wires + fuse, measured early in the charge"><div class="lbl" data-en="Resistance">Hambatan</div><div class="val num" id="chR">—</div></div>
     </div>
     <div class="chg-level">
       <div class="chg-head"><span><span id="chPctLabel">Baterai</span> <b class="num" id="chPctNow">—</b> <small data-en="estimate">perkiraan</small></span><span><span data-en="Peak">Puncak</span> <b class="num" id="chPctMax">100%</b></span></div>
@@ -605,6 +606,7 @@ html.hp #chart{touch-action:pan-y}
       </div>
     </div>
     <div class="chg-note"><p id="chNote" role="status"></p><span id="chShare"></span></div>
+    <p id="chR" hidden></p>
   </section>
 
   <section class="card" id="chgSetup" hidden>
@@ -1191,7 +1193,7 @@ async function connect(io){
   Object.assign(S, { mode:'serial', regs:null, fails:0, powerScale:100, presets:[], activeGroup:null });
   S.session++;
   Chart.clear(); buildDataGrid(); setConnUI();
-  log('info', `v29 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
+  log('info', `v30 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
   pollLoop(S.session);
 }
 async function disconnect(lost){
@@ -2489,7 +2491,10 @@ const Charger = {
     text('chTime', this.hms(running && this.state !== 'starting' ? Date.now() - this.t0 : this.state === 'idle' ? 0 : this.elapsed));
     text('chTempNow', x && x.temp !== null ? (x.temp === 0 ? tr('Cek probe', 'Check probe') : x.temp.toFixed(1) + ' °C') : '—');   // 0.0 = probe tidak terbaca
     text('chTailNow', Number.isFinite(c.tail) ? (c.tail * 1000).toFixed(0) + ' mA' : '—');
-    text('chR', this.state !== 'idle' && this.R !== null ? (this.R * 1000).toFixed(0) + ' mΩ' : '—');
+    const showR = this.state !== 'idle' && this.R !== null && c.byVolt;      // hanya dipakai untuk % pada jenis ini
+    $('chR').hidden = !showR;
+    if (showR) text('chR', tr(`Hambatan jalur cas ${(this.R * 1000).toFixed(0)} mΩ (sel, kabel, jepit, proteksi). Hanya untuk perkiraan %, bukan ukuran kondisi baterai.`,
+      `Charging path resistance ${(this.R * 1000).toFixed(0)} mΩ (cell, wires, clips, protection). Used only to estimate %, not a measure of battery health.`));
     this.bar(c, x);
     let note = tr('Sambungkan baterai saat output OFF, cek tegangan yang terbaca, lalu Mulai.', 'Connect the battery while the output is OFF, check the voltage shown, then Start.');
     if (this.state === 'charging'){
@@ -2497,7 +2502,7 @@ const Charger = {
       note = this.pre ? tr(`Sel kosong: dicas ${(this.preAmps * 1000).toFixed(0)} mA sampai ${c.chem.low.toFixed(1)} V/sel.`, `Empty cell: charging at ${(this.preAmps * 1000).toFixed(0)} mA up to ${c.chem.low.toFixed(1)} V/cell.`)
         : this.tailSince ? tr(`Arus sudah di bawah batas, cut off dalam ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`, `Current is below the limit, cut off in ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`)
         : this.cv ? tr('Fase CV. ', 'CV phase. ') + (left === null ? tr('Sisa waktu sedang dihitung…', 'Estimating time left…') : tr(`Sisa sekitar ${Math.max(1, Math.round(left / 60000))} menit.`, `About ${Math.max(1, Math.round(left / 60000))} min left.`))
-        : this.R === null ? tr('Fase CC. Mengukur hambatan baterai…', 'CC phase. Measuring battery resistance…')
+        : this.R === null ? tr('Fase CC. Mengukur hambatan jalur cas…', 'CC phase. Measuring charging path resistance…')
         : tr(`Fase CC. Cut off saat tegangan di target dan arus ≤ ${(c.tail * 1000).toFixed(0)} mA.`, `CC phase. Cut off when voltage is at target and current ≤ ${(c.tail * 1000).toFixed(0)} mA.`);
     } else if (this.state === 'done' || this.state === 'stopped') note = this.reason + (this.backup ? tr(' Cabut baterai, lalu setelan modul dipulihkan.', ' Remove the battery, then the module settings are restored.') : '');
     text('chNote', note);
