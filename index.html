@@ -378,7 +378,10 @@ html[data-mode=dark] .tile.p{background-color:color-mix(in srgb, var(--accent) 1
 html[data-mode=dark] dialog::backdrop{background:rgba(0,0,0,.66)}
 
 /* ===== Panel tinta manga (kedua tema). CONSOLE HEX sengaja tanpa bingkai dan screentone. ===== */
-.card:where(:not(#logCard)){box-shadow:none;border-color:transparent;border-radius:0;border-image:var(--inkframe) 16 / 16px round}
+.card:where(:not(#logCard)){box-shadow:none;border-color:transparent;border-radius:0;
+  background-image:var(--frame, none);background-origin:border-box;background-size:100% 100%;background-repeat:no-repeat}
+header.card{background-image:var(--frame, none), repeating-linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, var(--accent) 13%, transparent) 22px 25px);
+  background-origin:border-box, padding-box;background-size:100% 100%, auto;background-repeat:no-repeat, repeat}
 .card:where(:not(#logCard, header)){position:relative;isolation:isolate}
 .card:where(:not(#logCard, header))::before,.card:where(:not(#logCard, header))::after{content:"";position:absolute;z-index:-1;pointer-events:none}
 .card:where(:not(#logCard, header))::before{top:0;right:0;width:200px;height:96px;     /* screentone */
@@ -435,7 +438,7 @@ html.hp #chart{touch-action:pan-y}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v30</small>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v31</small>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -1193,7 +1196,7 @@ async function connect(io){
   Object.assign(S, { mode:'serial', regs:null, fails:0, powerScale:100, presets:[], activeGroup:null });
   S.session++;
   Chart.clear(); buildDataGrid(); setConnUI();
-  log('info', `v30 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
+  log('info', `v31 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
   pollLoop(S.session);
 }
 async function disconnect(lost){
@@ -1579,15 +1582,16 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
 
 /* Bingkai panel bergaya tinta manga: garis tebal-tipis dengan coretan di sudut,
    digambar sekali per warna sebagai SVG (angka acak berbenih, bentuknya selalu sama). */
-function inkFrame(color){
+function inkFrame(color, W = 240, H = 240){
   let seed = 11;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const S = 240, stops = [0, 16, 40, 66, 92, 118, 146, 172, 198, 224, 240];
-  const side = [(t, d) => [t, d], (t, d) => [S - d, t], (t, d) => [S - t, S - d], (t, d) => [d, S - t]];
+  const stops = L => { const n = Math.max(1, Math.round((L - 32) / 26));
+    return [0, 16, ...Array.from({ length:n - 1 }, (_, k) => 16 + (k + 1) * (L - 32) / n), L - 16, L]; };
+  const side = [[W, (t, d) => [t, d]], [H, (t, d) => [W - d, t]], [W, (t, d) => [W - t, H - d]], [H, (t, d) => [d, H - t]]];
   const outer = [], inner = [];
-  for (const map of side){
-    for (const t of stops){
-      const join = t === 16 || t === 224, corner = t === 0 || t === S;   // sambungan harus sama agar bisa diulang
+  for (const [L, map] of side){
+    for (const t of stops(L)){
+      const join = t === 16 || t === L - 16, corner = t === 0 || t === L;   // sambungan harus sama agar bisa diulang
       const o = corner ? 0 : join ? .4 : rnd() * 1.5, w = corner ? 5.5 : join ? 3.6 : 2.2 + rnd() * 3.8;
       outer.push(map(t, o));
       if (!corner) inner.push(map(t, o + w));
@@ -1595,10 +1599,27 @@ function inkFrame(color){
     }
   }
   const path = q => 'M' + q.map(v => v.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
-  const flicks = 'M0 10.6L15.5 8.4L15.5 9.3ZM9.6 0L11 0L8.6 15.5ZM240 229.4L224.5 231.6L224.5 230.7ZM230.4 240L229 240L231.4 224.5Z';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><path fill="${color}" fill-rule="evenodd" d="${path(outer)}${path(inner)}"/><path fill="${color}" d="${flicks}"/></svg>`;
+  const flicks = `M0 10.6L15.5 8.4L15.5 9.3ZM9.6 0L11 0L8.6 15.5ZM${W} ${H - 10.6}L${W - 15.5} ${H - 8.4}L${W - 15.5} ${H - 9.3}ZM${W - 9.6} ${H}L${W - 11} ${H}L${W - 8.6} ${H - 15.5}Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path fill="${color}" fill-rule="evenodd" d="${path(outer)}${path(inner)}"/><path fill="${color}" d="${flicks}"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+/* Tiap panel mendapat bingkai seukuran dirinya, digambar ulang saat ukurannya berubah.
+   offsetWidth/Height tidak terpengaruh skala Mode Ringkas. */
+const Frames = {
+  color:'#111111', ro:null,
+  draw(el){
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (w && h) el.style.setProperty('--frame', inkFrame(this.color, w, h));
+  },
+  all(color){
+    this.color = color;
+    if (!this.ro){
+      this.ro = new ResizeObserver(list => list.forEach(e => this.draw(e.target)));
+      document.querySelectorAll('.card:not(#logCard)').forEach(c => this.ro.observe(c, { box:'border-box' }));
+    }
+    document.querySelectorAll('.card:not(#logCard)').forEach(c => this.draw(c));
+  }
+};
 const Theme = {
   mode:'light', bg:'comic', c:{},
   key(){ return this.mode === 'dark' ? 'sk150_colors_dark' : 'sk150_colors'; },
@@ -1662,7 +1683,8 @@ const Theme = {
     const onAccent = contrast(c.accent, c.ink) >= 4.5 ? c.ink
       : ['#FFFFFF', '#14131A'].sort((a, b) => contrast(c.accent, b) - contrast(c.accent, a))[0];
     root.setProperty('--on-accent', onAccent);
-    root.setProperty('--inkframe', inkFrame(c.ink));
+    root.setProperty('--inkframe', inkFrame(c.ink));      // jendela dialog
+    Frames.all(c.ink);
     document.querySelector('meta[name="theme-color"]').content = c.paper;
     this.sync(); Chart.draw();
   },
