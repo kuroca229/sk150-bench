@@ -1,6 +1,6 @@
 # SK150 PRO/C BENCH
 
-Kontrol dan monitoring PSU CNC Buck-Boost ZK-SK150 Pro / SK150C lewat Web Serial (Modbus-RTU, 115200 8N1). Satu file: `index.html`.
+Kontrol dan monitoring PSU CNC Buck-Boost ZK-SK150 Pro / SK150C lewat Web Serial (Modbus-RTU, 115200 8N1). Aplikasinya ada di `index.html`.
 
 ## Laptop (Chrome / Edge)
 CH340C atau JDY-31 yang sudah dipasangkan. Semua fitur, termasuk Mode Charger.
@@ -8,5 +8,10 @@ CH340C atau JDY-31 yang sudah dipasangkan. Semua fitur, termasuk Mode Charger.
 ## HP Android (Chrome 138 atau lebih baru)
 JDY-31 yang sudah dipasangkan di setelan Bluetooth. Kontrol dan monitoring saja. Halaman harus dibuka dari alamat https (GitHub Pages).
 
+## Pasang sebagai aplikasi
+Buka alamat GitHub Pages di Chrome, lalu menu ⋮ → Instal aplikasi (atau Tambahkan ke layar utama). Setelah dibuka sekali dengan internet, aplikasi bisa dibuka tanpa internet. Layar tetap menyala selama tersambung.
+
+Izin yang diperlukan di Android: Setelan → Aplikasi → Chrome → Izin → Perangkat di sekitar.
+
 ## Catatan
-Proyek pribadi, diuji di simulasi. Pakai dengan risiko sendiri, terutama untuk mengecas baterai.
+Proyek pribadi. Kontrol dan monitoring sudah dicoba di SK150 Pro; mode charger baru diuji di simulasi. Pakai dengan risiko sendiri, terutama untuk mengecas baterai.

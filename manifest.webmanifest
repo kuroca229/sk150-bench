@@ -1,0 +1,17 @@
+{
+  "name": "SK150 PRO/C BENCH",
+  "short_name": "SK150 Bench",
+  "description": "Kontrol dan monitoring PSU ZK-SK150 Pro/C lewat Web Serial (Modbus-RTU).",
+  "lang": "id",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ECECEC",
+  "theme_color": "#ECECEC",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

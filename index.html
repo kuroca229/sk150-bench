@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SK150 PRO/C BENCH</title>
+<meta name="theme-color" content="#ECECEC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -432,7 +433,7 @@ html.hp #chart{touch-action:pan-y}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v28</small>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v29</small>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -1007,8 +1008,31 @@ function showStats(){
 }
 const text = (id, v) => { $(id).textContent = v; };
 
+/* Layar tetap menyala selama tersambung. Kunci dilepas sistem saat halaman tersembunyi, jadi diminta lagi saat kembali. */
+const Awake = {
+  want:false, lock:null, busy:false,
+  set(want){
+    this.want = want;
+    if (want){ this.acquire(); return; }
+    const lock = this.lock; this.lock = null;
+    lock?.release().catch(() => {});
+  },
+  async acquire(){
+    if (!this.want || this.lock || this.busy || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    this.busy = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!this.want) await lock.release();
+      else { this.lock = lock; lock.addEventListener('release', () => { if (this.lock === lock) this.lock = null; }); }
+    } catch {}                       // misalnya mode hemat baterai: biarkan, koneksi tetap jalan
+    finally { this.busy = false; }
+  }
+};
+document.addEventListener('visibilitychange', () => Awake.acquire());
+
 function setConnUI(){
   const on = !!S.mode;
+  Awake.set(on);
   document.querySelectorAll('[data-dev]').forEach(el => el.disabled = !on || !S.regs);
   document.querySelectorAll('#datagrid button').forEach(b => b.disabled = !on);
   ['pickBtn','baud','slave'].forEach(id => $(id).disabled = on);
@@ -1167,7 +1191,7 @@ async function connect(io){
   Object.assign(S, { mode:'serial', regs:null, fails:0, powerScale:100, presets:[], activeGroup:null });
   S.session++;
   Chart.clear(); buildDataGrid(); setConnUI();
-  log('info', `v28 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
+  log('info', `v29 ${tr('terhubung', 'connected')} @ ${baud} 8N1, slave ${Bus.slave}, port ${JSON.stringify(io.port.getInfo())}`);
   pollLoop(S.session);
 }
 async function disconnect(lost){
@@ -1637,6 +1661,7 @@ const Theme = {
       : ['#FFFFFF', '#14131A'].sort((a, b) => contrast(c.accent, b) - contrast(c.accent, a))[0];
     root.setProperty('--on-accent', onAccent);
     root.setProperty('--inkframe', inkFrame(c.ink));
+    document.querySelector('meta[name="theme-color"]').content = c.paper;
     this.sync(); Chart.draw();
   },
   sync(){
@@ -2696,6 +2721,14 @@ View.set(!HP && (location.hash === '#ringkas' || savedView === 'compact'), !HP);
 Charger.init();
 applyLang();
 document.fonts?.ready.then(() => Chart.draw());
+
+/* Aplikasi web terpasang (hanya dari alamat http/https; file yang dibuka langsung tidak memerlukannya) */
+if (location.protocol.startsWith('http')){
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = 'manifest.webmanifest';
+  document.head.append(link);
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
