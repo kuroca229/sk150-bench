@@ -8,6 +8,8 @@ CH340C atau JDY-31 yang sudah dipasangkan. Semua fitur, termasuk Mode Charger.
 ## HP Android (Chrome 138 atau lebih baru)
 JDY-31 yang sudah dipasangkan di setelan Bluetooth. Kontrol dan monitoring saja. Halaman harus dibuka dari alamat https (GitHub Pages).
 
+Di HP, aplikasi terbuka dalam Mode Ringkas (portrait dan landscape): panel BASIS INFO + LIVE V & I dan panel KONTROL. Tombol Detail menampilkan info lengkap, Grafik menampilkan setelan grafik, M0–M10 menampilkan SHORTCUT ARRAY. Menu lainnya ada di Mode Penuh.
+
 ## Pasang sebagai aplikasi
 Buka alamat GitHub Pages di Chrome, lalu menu ⋮ → Instal aplikasi (atau Tambahkan ke layar utama). Setelah dibuka sekali dengan internet, aplikasi bisa dibuka tanpa internet. Layar tetap menyala selama tersambung.
 

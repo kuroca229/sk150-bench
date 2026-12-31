@@ -410,8 +410,8 @@ dialog{box-shadow:none;border:7px solid transparent;border-radius:0;border-image
   background:radial-gradient(color-mix(in srgb, var(--on-accent) 34%, transparent) 1.5px, transparent 2px) 0 0/8px 8px;
   -webkit-mask-image:linear-gradient(255deg, #000, transparent 45%);mask-image:linear-gradient(255deg, #000, transparent 45%)}
 
-/* ===== Mode HP (Android): kontrol dan monitoring saja, tanpa Mode Charger dan Mode Ringkas ===== */
-html.hp :is(#chgBtn,#viewBtn){display:none}
+/* ===== Mode HP (Android): kontrol dan monitoring saja, tanpa Mode Charger ===== */
+html.hp #chgBtn{display:none}
 html.hp .field:has(#baud){display:none}
 html.hp #chart{touch-action:pan-y}
 @media (max-width:560px){
@@ -429,6 +429,151 @@ html.hp #chart{touch-action:pan-y}
   html.hp #basis{order:1} html.hp #cardCtl{order:2} html.hp #chartCard{order:3}
   html.hp #side>.card:not(#cardCtl){order:4} html.hp #logCard{order:5;align-self:stretch}
 }
+/* ===== Mode Ringkas HP: dua panel berbingkai, tegak maupun mendatar ===== */
+.monly,.hpver,.mpop{display:none}
+body.mc{padding:0;min-height:100vh;min-height:100dvh}
+body.mc .wrap{max-width:none;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:5px;padding:4px 5px 5px}
+body.mc :is(.brand small,header .field,#portName,.status span:has(>#cntCrc),.status span:has(>#cntTo),.num#cntTx,.num#cntRx,.mpanel .hint:not(#devInfo),#side,#logCard,#chgStatus,#chgSetup){display:none}
+body.mc header.card{background:none;border:0;margin:0;padding:0 80px 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+body.mc .brand{width:100%;padding:0;min-height:34px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+body.mc .brand h1{font-size:1.2rem;white-space:nowrap}
+body.mc .hpver{display:inline;font-size:.55rem;color:var(--muted)}
+body.mc .corner{top:0;right:0}
+body.mc .status{order:1;width:auto;border:0;padding:0;flex-wrap:nowrap;gap:5px;white-space:nowrap;font-size:.72rem}
+body.mc .status span:has(>.led){font-size:0}
+body.mc .status .led{width:10px;height:10px;margin:0}
+body.mc .pill{padding:1px 8px;border-width:2px}
+body.mc .conn{order:2;flex:1 1 200px;width:auto;min-width:0;margin:0 -80px 0 0;flex-wrap:nowrap;gap:6px}
+/* "Disconnected" sudah terwakili tombol Connect; setelah tersambung, Pilih Port tidak diperlukan */
+body.mc header:has(#pickBtn:not(:disabled)) .status{display:none}
+body.mc #pickBtn:disabled{display:none}
+body.mc .conn>button{flex:1;min-height:34px;padding:2px 6px;font-size:.84rem;white-space:nowrap}
+body.mc .banner{margin:0;padding:4px 10px;font-size:.76rem;box-shadow:none;gap:6px}
+body.mc .layout{flex:1;display:flex;flex-direction:column;gap:5px}
+body.mc .mpanel{display:flex;flex-direction:column;margin:0;padding:7px 10px 10px 9px;min-width:0;container-type:inline-size}
+body.mc .mpanel>.card{background:none;border:0;border-radius:0;padding:0;margin:0;isolation:auto;position:static}
+body.mc .mpanel>.card::before,body.mc .mpanel>.card::after{display:none}
+body.mc #mMon{flex:1 1 auto}
+body.mc .mpanel .card-head{margin:0 0 4px;flex-wrap:nowrap;gap:6px}
+body.mc .mpanel .tag{font-size:.95rem;padding:2px 11px 3px;white-space:nowrap}
+body.mc .badges{margin-left:auto;gap:4px;flex-wrap:nowrap}
+body.mc .badge{font-size:.88rem;min-width:0;padding:1px 6px 0;border-width:2px;white-space:nowrap}
+body.mc .monly{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:1px 9px;font-size:.78rem;white-space:nowrap}
+body.mc #mMemBtn{margin-left:auto}
+@container (max-width:385px){
+  body.mc .mpanel .card-head{gap:4px}
+  body.mc .mpanel .tag{font-size:.82rem;padding:2px 7px 3px}
+  body.mc .badges{gap:3px}
+  body.mc .badge{font-size:.76rem;padding:1px 4px 0}
+  body.mc .monly{padding:1px 6px;font-size:.74rem}
+}
+body.mc .big-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+body.mc .big-grid .tile.p{grid-column:auto}
+body.mc .tile{padding:2px 5px;min-width:0}
+body.mc .tile .lbl{font-size:.58rem;white-space:nowrap;overflow:hidden}
+body.mc .tile.big .val{font-size:min(2.3rem,22cqi);line-height:1.2}
+body.mc .tile.big.p .val{font-size:min(2.3rem,20cqi)}
+body.mc #basis .small-grid,body.mc #devInfo{display:none}
+body.mc.mdetail #basis .small-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+body.mc.mdetail #devInfo{display:block;margin:3px 0 0;font-size:.64rem;text-align:right}
+body.mc .small-grid .lbl{text-transform:none}
+body.mc .small-grid .val{font-size:min(1.15rem,15cqi)}
+body.mc #chartCard{display:flex;flex-direction:column;flex:1;margin-top:6px}
+body.mc #sps{font-size:.6rem!important;white-space:nowrap;overflow:hidden;min-width:0}
+body.mc .legend{display:flex;flex-direction:column;align-items:center;gap:1px;margin-bottom:3px}
+body.mc #chartRead{font-size:.8rem;gap:11px;padding:0 10px;border-width:2px}
+body.mc #chartStats{display:flex;gap:12px;justify-content:center;font-size:.62rem;min-height:1.3em;text-align:center}
+body.mc .chart-box{flex:1 1 0;height:auto;min-height:120px}
+/* V-Set dan I-Set berdampingan di layar tegak; baris atas langkah halus, baris bawah langkah besar */
+body.mc #cardCtl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px}
+body.mc #cardCtl>:not(.setbox){grid-column:1/-1}
+body.mc #cardCtl .card-head{margin:0}
+body.mc .setbox{margin:0;min-width:0}
+body.mc .setbox label{flex-wrap:wrap;gap:0 6px;font-size:.74rem;margin-bottom:2px;align-items:baseline}
+body.mc .setbox label span:last-child{font-size:.68rem}
+body.mc .setrow{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+body.mc .setrow input{font-size:1.75rem;min-height:46px;padding:0 6px}
+body.mc .setrow button{padding:2px 8px;font-size:.84rem}
+body.mc .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
+body.mc .steps button{min-height:36px;font-size:.84rem;padding:2px}
+body.mc .steps button:nth-child(1){order:3} body.mc .steps button:nth-child(2){order:1}
+body.mc .steps button:nth-child(3){order:2} body.mc .steps button:nth-child(4){order:4}
+body.mc #powerBtn{min-height:48px;font-size:1.55rem}
+/* lembar yang muncul dari tombol */
+body.mc .mpop:not([hidden]){display:flex;flex-direction:column;gap:7px;position:absolute;z-index:5;left:5px;right:5px;bottom:5px;max-height:calc(100% - 10px);overflow:auto;
+  background:var(--paper);border:3px solid var(--ink);border-radius:4px 12px 5px 10px / 11px 4px 12px 5px;box-shadow:0 -3px 14px rgba(0,0,0,.28);padding:7px 9px 9px}
+.mpop-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mpop-head b{font-family:var(--display);font-weight:400;letter-spacing:.07em;font-size:1rem}
+body.mc .mpop-head button{min-height:28px;min-width:34px;padding:0 8px}
+body.mc #mTools .chart-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+body.mc #mTools .modes{grid-column:1/-1;display:flex;margin:0}
+body.mc #mTools .modes button{flex:1}
+body.mc #mTools #exportBtn{grid-column:1/-1;order:1}
+body.mc #mTools .keys{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;justify-self:stretch;font-weight:700;font-size:.78rem}
+body.mc #mTools .keys i{display:inline-block;width:18px;height:6px;margin-right:5px;vertical-align:middle;border-radius:3px}
+body.mc #mTools .keys em{display:none}
+body.mc #mTools .keys select{min-height:34px;height:34px;width:100%;font-size:.82rem;border-width:2px}
+body.mc #mMem .datagrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+body.mc #mMem .datagrid button{min-height:44px;padding:1px;justify-content:center}
+body.mc #mMem .datagrid b,body.mc #mMem .datagrid small:not(.p){display:none}
+body.mc #mMem .datagrid .mlabel{display:inline}
+body.mc #mMem .datagrid small{font-size:.6rem}
+@media (orientation:landscape){
+  body.mc .wrap{gap:4px;padding:3px 5px 4px}
+  body.mc .brand{width:auto;min-height:0}
+  body.mc header.card{flex-wrap:nowrap;padding-right:82px;min-height:34px}
+  body.mc .conn{flex:0 0 auto;margin:0 0 0 auto}
+  body.mc .conn>button{flex:none;min-height:30px;padding:1px 12px}
+  body.mc .layout{flex-direction:row;gap:6px}
+  body.mc #mMon{flex:1.3 1 0}
+  body.mc #mCtl{flex:1 1 0}
+  body.mc .tile.big .val{line-height:1.1}
+  body.mc .mpanel .card-head{margin-bottom:3px}
+  body.mc .monly{min-height:28px}
+  body.mc #chartCard{margin-top:4px}
+  body.mc .chart-box{min-height:88px}
+  body.mc #cardCtl{display:flex;flex-direction:column;flex:1;gap:4px}
+  body.mc .setbox label{flex-wrap:nowrap;margin-bottom:1px}
+  body.mc .setrow input{font-size:1.55rem;min-height:clamp(36px,11.4vh,54px)}
+  body.mc .setrow button{min-height:36px;min-width:58px}
+  body.mc .steps{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:4px}
+  body.mc .steps button{min-height:clamp(30px,9.4vh,46px)}
+  body.mc .steps button:nth-child(n){order:0}
+  body.mc #powerBtn{flex:1;min-height:40px;font-size:1.4rem}
+}
+@media (orientation:landscape) and (min-width:760px){
+  body.mc.mdetail #basis .small-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  body.mc.mdetail #basis .small-grid .val{font-size:min(1rem,15.5cqi)}
+  body.mc.mdetail #basis .small-grid .lbl{font-size:.53rem;white-space:normal;line-height:1.1}
+  body.mc #devInfo{display:none!important}
+}
+@media (orientation:landscape) and (min-width:800px){
+  /* angka terbaru dan min/max sebaris dengan judul grafik agar grafik lebih tinggi */
+  body.mc #chartCard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:8px;align-content:stretch}
+  body.mc #chartCard .card-head{align-self:center}
+  body.mc #chartCard .legend-wrap{align-self:center;min-width:0}
+  body.mc #chartCard .legend{margin-bottom:3px}
+  body.mc #chartCard .chart-box{grid-column:1/-1}
+  body.mc #chartCard #sps{display:none}
+  body.mc #chartStats{flex-wrap:wrap;row-gap:0;column-gap:10px}
+}
+@media (orientation:landscape) and (max-width:759px){
+  body.mc .brand h1{font-size:1rem}
+  body.mc .hpver,body.mc .status span:has(>.led){display:none}
+  body.mc header.card{gap:5px}
+  body.mc .conn>button{padding:1px 7px;font-size:.78rem}
+}
+/* layar tegak yang pendek */
+@media (orientation:portrait) and (max-height:700px){
+  body.mc .conn>button{min-height:30px}
+  body.mc .monly{min-height:28px}
+  body.mc .mpanel .card-head{margin-bottom:2px}
+  body.mc #chartCard{margin-top:3px}
+  body.mc .chart-box{min-height:96px}
+  body.mc .setrow input{font-size:1.5rem;min-height:38px}
+  body.mc .steps button{min-height:30px}
+  body.mc #powerBtn{min-height:40px;font-size:1.35rem}
+}
 </style>
 </head>
 <body>
@@ -438,7 +583,8 @@ html.hp #chart{touch-action:pan-y}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v31</small>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v32</small>
+    <span class="hpver num">v32</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -487,6 +633,17 @@ html.hp #chart{touch-action:pan-y}
 </div>
 
 <main class="layout">
+  <!-- Mode Ringkas HP: panel diisi oleh Mini.set() -->
+  <section class="card mpanel" id="mMon" hidden>
+    <div class="mpop" id="mTools" role="group" aria-label="Setelan grafik" data-en-aria-label="Graph settings" hidden>
+      <div class="mpop-head"><b data-en="GRAPH SETTINGS">SETELAN GRAFIK</b><button type="button" class="mclose" aria-label="Tutup" data-en-aria-label="Close">✕</button></div>
+    </div>
+  </section>
+  <section class="card mpanel" id="mCtl" hidden>
+    <div class="mpop" id="mMem" role="group" aria-label="Shortcut array" hidden>
+      <div class="mpop-head"><b>SHORTCUT ARRAY</b><button type="button" class="mclose" aria-label="Tutup" data-en-aria-label="Close">✕</button></div>
+    </div>
+  </section>
   <section class="card" id="basis">
     <div class="card-head">
       <h2 class="tag">BASIS INFO</h2>
@@ -495,6 +652,7 @@ html.hp #chart{touch-action:pan-y}
         <span class="badge" id="bOut">OFF</span>
         <span class="badge" id="bProt">—</span>
       </div>
+      <button type="button" id="mInfoBtn" class="monly" aria-expanded="false">Detail ▾</button>
     </div>
     <div class="big-grid">
       <div class="tile big v"><div class="lbl">Output Voltage</div><div class="val num"><span id="vout">--.--</span><span class="unit">V</span></div></div>
@@ -514,7 +672,7 @@ html.hp #chart{touch-action:pan-y}
 
   <aside id="side">
     <section class="card" id="cardCtl">
-      <div class="card-head"><h2 class="tag" data-en="CONTROL">KONTROL</h2></div>
+      <div class="card-head"><h2 class="tag" data-en="CONTROL">KONTROL</h2><button type="button" id="mMemBtn" class="monly" aria-expanded="false" aria-controls="mMem">M0–M10 ▾</button></div>
       <div class="setbox">
         <label for="vset"><span>V-Set (0.50–40.00 V)</span><span id="vsetNow">modul: —</span></label>
         <div class="setrow"><input id="vset" class="num" inputmode="decimal" autocomplete="off" placeholder="--.--" data-dev><button id="vsetBtn" class="primary" data-dev>SET</button></div>
@@ -574,6 +732,7 @@ html.hp #chart{touch-action:pan-y}
         <button id="exportBtn" title="Simpan data grafik sebagai file Excel (.xlsx)" data-en-title="Save the chart data as an Excel file (.xlsx)">Export Curve Data</button>
         <button id="clearBtn">Clear</button>
       </div>
+      <button type="button" id="mToolsBtn" class="monly" aria-expanded="false" aria-controls="mTools">Grafik ▾</button>
     </div>
     <div class="legend-wrap"><div class="legend">
       <div class="keys">
@@ -1329,7 +1488,7 @@ function buildDataGrid(){
   for (let n = 0; n < GROUPS; n++){
     const b = document.createElement('button');
     const p = S.presets[n];
-    b.innerHTML = `<b>Data${n}</b><small>${p || 'M' + n}</small><span class="mlabel">M${n}</span>`;
+    b.innerHTML = `<b>Data${n}</b><small${p ? ' class="p"' : ''}>${p || 'M' + n}</small><span class="mlabel">M${n}</span>`;
     b.title = p ? `M${n}: ${p}` : `M${n}`;
     b.className = n === S.activeGroup ? 'active' : '';
     b.disabled = !S.mode;
@@ -1773,7 +1932,8 @@ const Chart = {
       c.width = Math.round(box.width*dpr); c.height = Math.round(box.height*dpr);
     }
     const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
-    const W = box.width, H = box.height, L = 46, R = 50, T = 24, B = 26, w = W-L-R, h = H-T-B;
+    const small = document.body.classList.contains('mc');
+    const W = box.width, H = box.height, L = small ? 38 : 46, R = small ? 44 : 50, T = small ? 20 : 24, B = small ? 22 : 26, w = W-L-R, h = H-T-B;
     g.clearRect(0,0,W,H);
     const span = Number($('win').value) * 1000, src = this.frozen || this.data;
     const end = src.length ? src[src.length-1].t : Date.now(), start = end - span;
@@ -2057,7 +2217,7 @@ const View = {
   compact:false, scale:1, W:1180, H:660,   // ukuran rancangan minimum mode ringkas
   fit(){
     const w = $('wrap');
-    if (!this.compact){ w.style.width = w.style.height = w.style.transform = ''; this.scale = 1; }
+    if (!this.compact || HP){ w.style.width = w.style.height = w.style.transform = ''; this.scale = 1; }
     else {
       this.scale = Math.min(window.innerWidth / this.W, window.innerHeight / this.H);
       w.style.width = window.innerWidth / this.scale + 'px';
@@ -2069,14 +2229,64 @@ const View = {
   label(){ text('viewBtn', this.compact ? tr('Mode Penuh', 'Full View') : tr('Mode Ringkas', 'Compact View')); },
   set(compact, save = true){
     this.compact = compact;
-    document.body.classList.toggle('compact', compact);
+    if (HP){ document.body.classList.toggle('mc', compact); Mini.set(compact); }   // HP punya tata letak sendiri, tanpa penskalaan
+    else document.body.classList.toggle('compact', compact);
     this.label();
-    if (save) try { localStorage.setItem('sk150_view', compact ? 'compact' : 'full'); } catch {}
+    if (save) try { localStorage.setItem(HP ? 'sk150_hpview' : 'sk150_view', compact ? 'compact' : 'full'); } catch {}
     window.scrollTo(0, 0);
     this.fit();
   }
 };
 $('viewBtn').onclick = () => View.set(!View.compact);
+
+/* Mode Ringkas HP: isi dipindahkan ke dua panel; yang jarang dipakai dibuka dari satu tombol per panel. */
+const Mini = {
+  on:false, moved:[],
+  move(el, to, before = null){ const mark = document.createComment(''); el.before(mark); to.insertBefore(el, before); this.moved.push([el, mark]); },
+  set(on){
+    if (on === this.on) return;
+    this.on = on; this.pop('');
+    if (on){
+      const tools = document.querySelector('#chartCard .chart-tools'), keys = document.querySelector('#chartCard .keys');
+      this.move($('basis'), $('mMon'), $('mTools')); this.move($('chartCard'), $('mMon'), $('mTools'));
+      this.move($('cardCtl'), $('mCtl'), $('mMem'));
+      this.move(tools, $('mTools')); this.move(keys, $('mTools')); this.move($('datagrid'), $('mMem'));
+    } else {
+      for (const [el, mark] of this.moved.reverse()) mark.replaceWith(el);
+      this.moved = [];
+    }
+    $('mMon').hidden = $('mCtl').hidden = !on;
+  },
+  pop(id){
+    for (const [sheet, btn] of [['mTools','mToolsBtn'], ['mMem','mMemBtn']]){
+      const open = sheet === id;
+      $(sheet).hidden = !open; $(btn).setAttribute('aria-expanded', open); $(btn).classList.toggle('on', open);
+    }
+  },
+  detail(open, save = true){
+    document.body.classList.toggle('mdetail', open);
+    $('mInfoBtn').setAttribute('aria-expanded', open);
+    this.label();
+    if (save) try { localStorage.setItem('sk150_hpdetail', open ? '1' : '0'); } catch {}
+  },
+  label(){   // tombol grafik juga menunjukkan mode Analisis dan Pause karena tombol aslinya tersembunyi
+    text('mInfoBtn', document.body.classList.contains('mdetail') ? 'Detail ▴' : 'Detail ▾');
+    text('mToolsBtn', tr('Grafik', 'Graph') + (Chart.detail ? ' · ' + tr('Analisis', 'Analysis') : '') + (Chart.frozen ? ' ⏸' : '') + ' ▾');
+  },
+  init(){
+    $('mInfoBtn').onclick = () => this.detail(!document.body.classList.contains('mdetail'));
+    $('mToolsBtn').onclick = () => this.pop($('mTools').hidden ? 'mTools' : '');
+    $('mMemBtn').onclick = () => this.pop($('mMem').hidden ? 'mMem' : '');
+    for (const b of document.querySelectorAll('.mclose')) b.onclick = () => this.pop('');
+    $('mTools').addEventListener('click', e => { if (e.target.closest('.chart-tools button')){ this.pop(''); this.label(); } });
+    $('mMem').addEventListener('click', e => { if (e.target.closest('.datagrid button')) this.pop(''); });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.mpop, #mToolsBtn, #mMemBtn, dialog')) this.pop(''); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.pop(''); });
+    let open = false;
+    try { open = localStorage.getItem('sk150_hpdetail') === '1'; } catch {}
+    this.detail(open, false);
+  }
+};
 $('fsBtn').onclick = () => {
   const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   p?.catch(() => toast(tr('Layar penuh tidak tersedia. Coba tombol F11.', 'Full screen is not available. Try the F11 key.'), 'warn'));
@@ -2686,6 +2896,7 @@ $('pickBtn').onclick = pickPort;
 const HP = /Android/i.test(navigator.userAgent) || /[?&]hp\b/.test(location.search);
 document.documentElement.classList.toggle('hp', HP);
 if (HP){
+  $('viewBtn').title = 'Tampilan ringkas satu layar'; $('viewBtn').dataset.enTitle = 'Compact single-screen view';
   $('noSerial').textContent = 'Browser ini belum mendukung Web Serial. Pakai Chrome versi 138 atau lebih baru dan buka dari alamat https.';
   $('noSerial').dataset.en = 'This browser does not support Web Serial. Use Chrome 138 or newer and open the page from an https address.';
 }
@@ -2734,7 +2945,7 @@ function applyLang(){
   for (const b of $('langPick').children) b.setAttribute('aria-pressed', b.dataset.v === LANG);
   [...$('bgPick').children].forEach((b, k) => b.textContent = tr(BACKGROUNDS[k][1], BACKGROUNDS[k][2]));
   if (S.regs) render(S.regs); else if (!S.mode) blankReadouts();
-  setConnUI(); View.label(); fsLabel(); buildDataGrid();
+  setConnUI(); View.label(); Mini.label(); fsLabel(); buildDataGrid();
   Charger.label(); Charger.paint(); Charger.showProfiles();
   Theme.sync(); Chart.draw();
 }
@@ -2744,7 +2955,9 @@ Chart.setDetail(false);
 buildDataGrid(); blankReadouts(); setConnUI();
 let savedView = null;
 try { savedView = localStorage.getItem('sk150_view'); } catch {}
-View.set(!HP && (location.hash === '#ringkas' || savedView === 'compact'), !HP);
+if (HP) try { savedView = localStorage.getItem('sk150_hpview'); } catch {}
+Mini.init();
+View.set(HP ? savedView !== 'full' : location.hash === '#ringkas' || savedView === 'compact', !HP);   // HP: ringkas bawaan
 Charger.init();
 applyLang();
 document.fonts?.ready.then(() => Chart.draw());
