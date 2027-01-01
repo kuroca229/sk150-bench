@@ -583,8 +583,8 @@ body.mc #mMem .datagrid small{font-size:.6rem}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v33</small>
-    <span class="hpver num">v33</span>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v34</small>
+    <span class="hpver num">v34</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -1146,11 +1146,21 @@ const iScale = () => 1000;
 const iDec = () => 3;
 const isOn = () => !!(S.regs && S.regs[REG.ONOFF]);
 
+const logQ = [];
+let logTimer = 0;
 function log(cls, text){
-  const box = $('log'), d = new Date(), line = document.createElement('div');
-  line.className = cls;
-  line.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(),3)}  ${text}`;
-  box.appendChild(line);
+  const d = new Date();
+  logQ.push([cls, `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(),3)}  ${text}`]);
+  if (logQ.length > 300) logQ.shift();
+  if (!logTimer) logTimer = setTimeout(flushLog, 250);
+}
+function flushLog(){
+  clearTimeout(logTimer); logTimer = 0;
+  if (!logQ.length || !$('logBox').open || /(^| )(mc|compact)( |$)/.test(document.body.className)) return;   // disimpan dulu, ditulis saat panelnya dibuka
+  const box = $('log'), frag = document.createDocumentFragment();
+  for (const [cls, t] of logQ){ const line = document.createElement('div'); line.className = cls; line.textContent = t; frag.appendChild(line); }
+  logQ.length = 0;
+  box.appendChild(frag);
   while (box.childElementCount > 300) box.firstChild.remove();
   box.scrollTop = box.scrollHeight;
 }
@@ -1163,14 +1173,17 @@ function toast(msg, kind = ''){
 }
 const blinkT = {};
 function blink(id){
-  $(id).classList.add('lit'); clearTimeout(blinkT[id]);
+  if (!$(id).classList.contains('lit')) $(id).classList.add('lit'); clearTimeout(blinkT[id]);
   blinkT[id] = setTimeout(() => $(id).classList.remove('lit'), 90);
 }
-function showStats(){
-  $('cntTx').textContent = Bus.stats.tx; $('cntRx').textContent = Bus.stats.rx;
-  $('cntCrc').textContent = Bus.stats.crc; $('cntTo').textContent = Bus.stats.to;
+let statsTimer = 0;
+function showStats(){   // mode Analisis bisa puluhan transaksi per detik; layar cukup 4x per detik
+  if (!statsTimer) statsTimer = setTimeout(() => {
+    statsTimer = 0;
+    text('cntTx', Bus.stats.tx); text('cntRx', Bus.stats.rx); text('cntCrc', Bus.stats.crc); text('cntTo', Bus.stats.to);
+  }, 250);
 }
-const text = (id, v) => { $(id).textContent = v; };
+const text = (id, v) => { const el = $(id), t = String(v ?? ''); if (el.textContent !== t) el.textContent = t; };   // menulis nilai yang sama tetap membuat browser bekerja
 
 /* Layar tetap menyala selama tersambung. Kunci dilepas sistem saat halaman tersembunyi, jadi diminta lagi saat kembali. */
 const Awake = {
@@ -1238,7 +1251,7 @@ function blankReadouts(){
 
 function syncInput(id, value){
   const el = $(id);
-  if (!el.dataset.dirty && document.activeElement !== el) el.value = value;
+  if (!el.dataset.dirty && document.activeElement !== el && el.value !== String(value)) el.value = value;
 }
 
 /* Ubah register menjadi satu titik grafik/ekspor. */
@@ -1262,7 +1275,8 @@ function render(r){
   text('time', `${pad(r[REG.H])}:${pad(r[REG.M])}:${pad(r[REG.S])}`);
   const temp = x => s16(x) >= 8880 ? '---' : (s16(x)/10).toFixed(1);
   text('stemp', temp(r[REG.TIN])); text('ptemp', temp(r[REG.TEX]));
-  document.querySelectorAll('.tu').forEach(e => e.textContent = r[REG.FC] ? '°F' : '°C');
+  const unit = r[REG.FC] ? '°F' : '°C';
+  document.querySelectorAll('.tu').forEach(e => { if (e.textContent !== unit) e.textContent = unit; });
 
   const on = !!r[REG.ONOFF], cc = !!r[REG.CVCC], prot = r[REG.PROTECT];
   text('bMode', cc ? 'CC' : 'CV'); $('bMode').className = 'badge ' + (cc ? 'cc' : 'cv');
@@ -1789,6 +1803,8 @@ const Frames = {
       if (w && h) el.style.setProperty('--frame', inkFrame(this.color, w, h));
       return;
     }
+    // Di Mode Ringkas HP, kartu di dalam panel dan header tidak berbingkai: tidak perlu digambar.
+    if (el.parentElement.classList.contains('mpanel') || (el.tagName === 'HEADER' && document.body.classList.contains('mc'))) return;
     const { width:w, height:h } = el.getBoundingClientRect();   // HP tidak memakai skala CSS, jadi ini ukuran asli
     if (!w || !h) return;
     const scale = inkScale(), key = [this.color, w.toFixed(1), h.toFixed(1), scale.toFixed(2)].join();
@@ -1797,6 +1813,8 @@ const Frames = {
     el.style.setProperty('--frame', inkBitmap(this.color, w, h, scale));
   },
   redraw(){ document.querySelectorAll('.card:not(#logCard)').forEach(c => this.draw(c)); },
+  raf:0,
+  later(){ if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.redraw(); this.dialogs(); }); },
   dialogs(){   // bingkai pop-up (border-image); di HP juga bitmap, irisannya ikut skala
     const st = document.documentElement.style;
     if (!HP){ st.setProperty('--inkframe', inkFrame(this.color)); return; }
@@ -1810,7 +1828,7 @@ const Frames = {
       this.ro = new ResizeObserver(list => list.forEach(e => this.draw(e.target)));
       document.querySelectorAll('.card:not(#logCard)').forEach(c => this.ro.observe(c, { box:'border-box' }));
     }
-    this.redraw(); this.dialogs();
+    if (HP) this.later(); else { this.redraw(); this.dialogs(); }
     if (HP && !this.zoomWatch && window.visualViewport){
       this.zoomWatch = true;
       let t = 0, last = inkScale();
@@ -1959,7 +1977,54 @@ const Chart = {
     $('pollRate').disabled = on;          // mode Analisis selalu secepat mungkin
     this.draw();
   },
-  request(){ if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); },
+  // Gambar ulang karena data baru dibatasi 20x per detik, dan lebih jarang lagi bila HP-nya lambat.
+  // Semua data tetap direkam; puncak dan lembah tetap digambar.
+  wait:0, drawnAt:0, cost:0,
+  request(){
+    if (this.raf || this.wait) return;
+    const left = this.drawnAt + Math.min(250, Math.max(50, this.cost * 6)) - performance.now();
+    if (left > 0){ this.wait = setTimeout(() => { this.wait = 0; this.request(); }, left); return; }
+    this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      const t = performance.now(); this.draw(); this.drawnAt = t;
+      this.cost = this.cost * .7 + (performance.now() - t) * .3;
+    });
+  },
+  /* Ringkasan per kolom piksel (nilai pertama, terendah, tertinggi, terakhir). Kolom dipatok ke waktu
+     absolut sehingga kolom lama tidak berubah: tiap gambar ulang cukup mengolah data yang baru masuk,
+     berapa pun panjang riwayatnya. */
+  cache:{ src:null, column:0, last:null, cols:[] },
+  indexAt(src, t){ let lo = 0, hi = src.length; while (lo < hi){ const m = (lo + hi) >> 1; if (src[m].t < t) lo = m + 1; else hi = m; } return lo; },
+  columns(src, column, start){
+    let q = this.cache, k = src.length;
+    if (q.src === src && q.column === column && q.last){ while (k > 0 && src[k-1] !== q.last && src[k-1].t >= q.last.t) k--; }
+    if (q.src !== src || q.column !== column || !q.last || src[k-1] !== q.last){
+      q = this.cache = { src, column, last:null, cols:[] };
+      // satu titik sebelum jendela agar garis selalu sampai ke tepi kiri (kelebihannya dipotong)
+      k = this.indexAt(src, start) - 1;
+      k = k < 0 ? 0 : this.indexAt(src, Math.floor(src[k].t / column) * column);   // mulai dari awal kolomnya, sama dengan hitungan bertahap
+    }
+    const cols = q.cols;
+    let col = cols[cols.length - 1];
+    for (; k < src.length; k++){
+      const s = src[k], c = Math.floor(s.t / column);
+      if (!col || c !== col.c){ col = { c, a:s, z:s, vlo:s, vhi:s, ilo:s, ihi:s, lvlo:null, lvhi:null, lilo:null, lihi:null }; cols.push(col); }
+      else {
+        col.z = s;
+        if (s.v < col.vlo.v) col.vlo = s; if (s.v > col.vhi.v) col.vhi = s;
+        if (s.i < col.ilo.i) col.ilo = s; if (s.i > col.ihi.i) col.ihi = s;
+      }
+      if (s.on && s.v >= 0.1){   // terendah & tertinggi hanya saat output ON; nilai berulang: yang terbaru
+        if (!col.lvlo || s.v <= col.lvlo.v) col.lvlo = s; if (!col.lvhi || s.v >= col.lvhi.v) col.lvhi = s;
+        if (!col.lilo || s.i <= col.lilo.i) col.lilo = s; if (!col.lihi || s.i >= col.lihi.i) col.lihi = s;
+      }
+      q.last = s;
+    }
+    let old = 0; while (old < cols.length - 1 && cols[old + 1].a.t <= start) old++;
+    if (old) cols.splice(0, old);
+    return cols;
+  },
+  put$(id, html){ if (this.html?.[id] !== html){ (this.html ||= {})[id] = html; $(id).innerHTML = html; } },
   clear(){ this.data = []; this.frozen = null; text('pauseBtn','Pause'); $('pauseBtn').classList.remove('on'); this.draw(); },
   niceMax(v, floor){
     v = Math.max(v * 1.15, floor);
@@ -1978,12 +2043,13 @@ const Chart = {
     g.clearRect(0,0,W,H);
     const span = Number($('win').value) * 1000, src = this.frozen || this.data;
     const end = src.length ? src[src.length-1].t : Date.now(), start = end - span;
-    let k = src.length; while (k > 0 && src[k-1].t >= start) k--;
-    // Sertakan satu titik sebelum jendela agar garis selalu sampai ke tepi kiri (kelebihannya dipotong).
-    const first = Math.max(0, k - 1);
-    const view = src.slice(first);
-    const vMax = this.niceMax(view.reduce((m,s) => Math.max(m,s.v), 0), 5);
-    const iMax = this.niceMax(view.reduce((m,s) => Math.max(m,s.i), 0), this.detail ? 0.04 : 1);   // Analisis: skala kecil agar arus mA terlihat
+    // Tiap kolom piksel menggambar nilai pertama, terendah, tertinggi, dan terakhir: puncak tidak pernah hilang.
+    const column = span / Math.max(1, Math.round(w * dpr));
+    const cols = this.columns(src, column, start);
+    let vTop = 0, iTop = 0;
+    for (const c of cols){ if (c.vhi.v > vTop) vTop = c.vhi.v; if (c.ihi.i > iTop) iTop = c.ihi.i; }
+    const vMax = this.niceMax(vTop, 5);
+    const iMax = this.niceMax(iTop, this.detail ? 0.04 : 1);   // Analisis: skala kecil agar arus mA terlihat
     const font = px => `700 ${px}px "JetBrains Mono", ui-monospace, monospace`;
     const fmt = x => String(Number(x.toFixed(4)));
     const { ink, cv, ci } = Theme.c;
@@ -2025,42 +2091,37 @@ const Chart = {
     }
     g.strokeStyle = ink; g.lineWidth = 2.5; g.strokeRect(L,T,w,h);
     const X = t => L + (t - start)/span*w;
-    // Tiap kolom piksel menggambar nilai pertama, terendah, tertinggi, dan terakhir: puncak tidak pernah hilang.
-    // Kolom dipatok ke waktu absolut agar bentuk garis tidak berubah antar gambar ulang.
-    const column = span / Math.max(1, Math.round(w * dpr));
     const line = (key, max, color) => {
       g.strokeStyle = color; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round';
       g.save();
       g.beginPath(); g.rect(L, T - 4, w, h + 8); g.clip();
       g.beginPath();
-      let col = null, a, lo, hi, z, started = false;
+      let started = false;
       const put = s => {
         const y = T + h - Math.min(1, s[key]/max)*h;
         started ? g.lineTo(X(s.t), y) : g.moveTo(X(s.t), y);
         started = true;
       };
-      const flush = () => {
-        if (col === null) return;
-        const [p, q] = lo.t <= hi.t ? [lo, hi] : [hi, lo];
+      const low = key + 'lo', high = key + 'hi';
+      for (const col of cols){
+        const a = col.a, z = col.z, lo = col[low], hi = col[high];
+        const first = lo.t <= hi.t, p = first ? lo : hi, q = first ? hi : lo;
         put(a); if (p !== a) put(p); if (q !== p && q !== a) put(q); if (z !== q && z !== p && z !== a) put(z);
-      };
-      for (const s of view){
-        const c = Math.floor(s.t / column);
-        if (c !== col){ flush(); col = c; a = lo = hi = z = s; }
-        else { if (s[key] < lo[key]) lo = s; if (s[key] > hi[key]) hi = s; z = s; }
       }
-      flush();
       g.stroke();
       g.restore();
     };
     line('v', vMax, cv); line('i', iMax, ci);
     // Terendah & tertinggi pada jendela waktu yang tampil (hanya saat output ON).
-    const live = view.filter(s => s.t >= start && s.on && s.v >= 0.1);
     const rows = [];
     for (const [key, unit, dec, cls, max, color, pick] of [['v','V',2,'rv',vMax,cv,'markV'], ['i','A',iDec(),'ri',iMax,ci,'markI']]){
-      if (!live.length) continue;
-      let lo = live[0], hi = live[0];
-      for (const s of live){ if (s[key] <= lo[key]) lo = s; if (s[key] >= hi[key]) hi = s; }   // nilai berulang: yang terbaru
+      let lo = null, hi = null;
+      for (const c of cols){
+        const a = c['l' + key + 'lo'], z = c['l' + key + 'hi'];
+        if (a && a.t >= start && (!lo || a[key] <= lo[key])) lo = a;   // nilai berulang: yang terbaru
+        if (z && z.t >= start && (!hi || z[key] >= hi[key])) hi = z;
+      }
+      if (!lo || !hi) continue;
       rows.push(`<div class="${cls}">min <b>${lo[key].toFixed(dec)}</b> max <b>${hi[key].toFixed(dec)}</b> ${unit}</div>`);
       // Batas pilihan pengguna dalam mV / mA (0 = tanpa segitiga). Selisih dihitung dari angka
       // yang tampil agar pembulatan pecahan tidak menggagalkan batas; garis rata tidak ditandai.
@@ -2078,21 +2139,21 @@ const Chart = {
         g.lineWidth = 3.5; g.strokeStyle = Theme.c.paper; g.strokeText(label, lx, ly); g.fillText(label, lx, ly);
       }
     }
-    $('chartStats').innerHTML = rows.join('');
-    const recent = src.length ? src.filter((s, n) => n >= src.length - 200 && s.t > end - 2000) : [];
-    text('sps', recent.length > 1 ? `${Math.round((recent.length - 1) / ((end - recent[0].t) / 1000 || 1))} data/s` : '');
+    this.put$('chartStats', rows.join(''));
+    let n2 = 0; while (n2 < 200 && n2 < src.length && src[src.length-1-n2].t > end - 2000) n2++;
+    text('sps', n2 > 1 ? `${Math.round((n2 - 1) / ((end - src[src.length-n2].t) / 1000 || 1))} data/s` : '');
 
     // Tengah atas: data terbaru. Kotak di kursor: data pada waktu yang ditunjuk.
     const clock = s => new Date(s.t).toLocaleTimeString('en-GB');
-    const last = view[view.length-1];
+    const last = src[src.length-1];
     if (!last || this.frozen || performance.now() - this.readAt > 200){
       this.readAt = performance.now();
-      $('chartRead').innerHTML = last ? `<span>${clock(last)}</span><span class="rv">${last.v.toFixed(2)} V</span><span class="ri">${last.i.toFixed(iDec())} A</span>` : '';
+      this.put$('chartRead', last ? `<span>${clock(last)}</span><span class="rv">${last.v.toFixed(2)} V</span><span class="ri">${last.i.toFixed(iDec())} A</span>` : '');
     }
     const tip = $('chartTip');
-    if (this.hoverX === null || !view.length){ tip.hidden = true; return; }
+    if (this.hoverX === null || !src.length){ tip.hidden = true; return; }
     const at = start + (this.hoverX - L)/w*span;
-    const shown = view.filter(s => s.t >= start);
+    const shown = src.slice(this.indexAt(src, start));
     let pick = shown.reduce((a,b) => Math.abs(b.t-at) < Math.abs(a.t-at) ? b : a);
     const near = this.detail ? shown.filter(s => Math.abs(s.t - at) <= span / w) : [];
     if (near.length) pick = near.reduce((a,b) => b.i > a.i ? b : a);
@@ -2118,6 +2179,7 @@ const Chart = {
   async exportXlsx(){
     if (!this.data.length){ toast(tr('Belum ada data.', 'No data yet.'), 'warn'); return; }
     const btn = $('exportBtn'); btn.disabled = true;
+    if (this.data.length > 20000) toast(tr('Menyiapkan file export…', 'Preparing the export file…'));
     try {
       const blob = await Xlsx.build(this.data.slice());     // salinan: polling tetap berjalan
       const d = new Date();
@@ -2146,17 +2208,26 @@ const Xlsx = {
     ['Output', 10, 6, s => s.on ? 'ON' : 'OFF'],
     ['Mode', 9, 6, s => s.mode]
   ],
-  sheet(data){
+  /* Riwayat panjang bisa ratusan ribu baris: dikerjakan bertahap dan memberi giliran tiap ±30 ms,
+     supaya layar, tombol, dan polling tidak membeku selama file disusun. */
+  turn:0,
+  async breathe(){
+    if (performance.now() - this.turn < 30) return;
+    await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+    this.turn = performance.now();
+  },
+  async sheet(data){
     const t0 = data[0].t, L = n => String.fromCharCode(65 + n), ref = `A1:${L(this.cols.length-1)}${data.length+1}`;
     const str = (at, style, v) => `<c r="${at}" s="${style}" t="inlineStr"><is><t>${v}</t></is></c>`;
     const rows = [`<row r="1" ht="20" customHeight="1">${this.cols.map((c, k) => str(L(k)+1, 1, typeof c[0] === 'function' ? c[0]() : c[0])).join('')}</row>`];
-    data.forEach((s, n) => {
-      const r = n + 2;
+    for (let n = 0; n < data.length; n++){
+      if (n % 500 === 0) await this.breathe();
+      const s = data[n], r = n + 2;
       rows.push(`<row r="${r}">${this.cols.map(([, , style, val], k) => {
         const v = val(s, n, t0);
         return style === 6 ? str(L(k)+r, style, v) : `<c r="${L(k)}${r}" s="${style}"><v>${v}</v></c>`;
       }).join('')}</row>`);
-    });
+    }
     return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       `<dimension ref="${ref}"/>` +
       '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
@@ -2164,7 +2235,7 @@ const Xlsx = {
       `<cols>${this.cols.map((c, k) => `<col min="${k+1}" max="${k+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols>` +
       `<sheetData>${rows.join('')}</sheetData><autoFilter ref="${ref}"/></worksheet>`;
   },
-  files(data){
+  async files(data){
     const ns = 'http://schemas.openxmlformats.org', rel = ns + '/officeDocument/2006/relationships', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const xf = (fmt, font = 0, fill = 0, align = 'center') =>
       `<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`;
@@ -2184,25 +2255,31 @@ const Xlsx = {
       'xl/workbook.xml': `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Curve Data" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Curve Data'!$A$1:$I$${data.length+1}</definedName></definedNames></workbook>`,
       'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
       'xl/styles.xml': styles,
-      'xl/worksheets/sheet1.xml': this.sheet(data)
+      'xl/worksheets/sheet1.xml': await this.sheet(data)
     };
   },
-  crc32(bytes){
+  async crc32(bytes){
     if (!this.table) this.table = Array.from({ length:256 }, (_, n) => {
       for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
       return n >>> 0;
     });
     let c = 0xFFFFFFFF;
-    for (let k = 0; k < bytes.length; k++) c = this.table[(c ^ bytes[k]) & 0xFF] ^ (c >>> 8);
+    for (let k = 0; k < bytes.length; ){
+      for (const stop = Math.min(bytes.length, k + 262144); k < stop; k++) c = this.table[(c ^ bytes[k]) & 0xFF] ^ (c >>> 8);
+      await this.breathe();
+    }
     return (c ^ 0xFFFFFFFF) >>> 0;
   },
   async deflate(bytes){
     if (typeof CompressionStream !== 'function') return null;       // browser lama: simpan tanpa kompresi
-    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    // Kompresi berjalan di utas utama: disuapkan sedikit demi sedikit, bukan sekaligus.
+    const cs = new CompressionStream('deflate-raw'), out = new Response(cs.readable).arrayBuffer(), w = cs.writable.getWriter();
+    for (let k = 0; k < bytes.length; k += 65536){ await w.write(bytes.subarray(k, k + 65536)); await this.breathe(); }
+    await w.close();
+    return new Uint8Array(await out);
   },
   async build(data){
-    const files = this.files(data), enc = new TextEncoder(), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const files = await this.files(data), enc = new TextEncoder(), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const parts = [], central = [], d = new Date();
     const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
     const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
@@ -2212,7 +2289,7 @@ const Xlsx = {
       const raw = enc.encode(head + xml), packed = await this.deflate(raw), body = packed || raw;
       const id = enc.encode(name);
       const meta = [...u16(20), ...u16(0), ...u16(packed ? 8 : 0), ...u16(time), ...u16(date),
-        ...u32le(this.crc32(raw)), ...u32le(body.length), ...u32le(raw.length), ...u16(id.length), ...u16(0)];
+        ...u32le(await this.crc32(raw)), ...u32le(body.length), ...u32le(raw.length), ...u16(id.length), ...u16(0)];
       const local = new Uint8Array([...u32le(0x04034B50), ...meta]);
       parts.push(local, id, body);
       central.push(new Uint8Array([...u32le(0x02014B50), ...u16(20), ...meta, ...u16(0), ...u16(0), ...u16(0), ...u32le(0), ...u32le(offset)]), id);
@@ -2272,7 +2349,8 @@ const View = {
     this.compact = compact;
     if (HP){ document.body.classList.toggle('mc', compact); Mini.set(compact); }   // HP punya tata letak sendiri, tanpa penskalaan
     else document.body.classList.toggle('compact', compact);
-    this.label();
+    this.label(); flushLog();
+    if (HP) Frames.later();
     if (save) try { localStorage.setItem(HP ? 'sk150_hpview' : 'sk150_view', compact ? 'compact' : 'full'); } catch {}
     window.scrollTo(0, 0);
     this.fit();
@@ -2964,8 +3042,9 @@ $('connectBtn').onclick = async () => {
   } catch (e) { toast(tr('Gagal membuka port: ', 'Could not open the port: ') + e.message + (HP ? tr('. Pastikan JDY-31 sudah dipasangkan dan tidak sedang dipakai aplikasi lain.', '. Make sure the JDY-31 is paired and not in use by another app.') : tr('. Pastikan WuzhiPower sudah di-Break atau ditutup.', '. Make sure WuzhiPower is on Break or closed.')), 'bad'); }
   finally { connecting = false; }
 };
-$('logClear').onclick = () => $('log').textContent = '';
-$('logCopy').onclick = () => navigator.clipboard.writeText([...$('log').children].map(e => e.textContent).join('\n'))
+$('logBox').addEventListener('toggle', flushLog);
+$('logClear').onclick = () => { logQ.length = 0; $('log').textContent = ''; };
+$('logCopy').onclick = () => (flushLog(), navigator.clipboard).writeText([...$('log').children].map(e => e.textContent).join('\n'))
   .then(() => toast(tr('Log disalin.', 'Log copied.')), () => toast(tr('Clipboard tidak tersedia.', 'Clipboard not available.'), 'bad'));
 if (!navigator.serial) $('noSerial').hidden = false;
 else {
