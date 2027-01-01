@@ -341,7 +341,12 @@ body.charger.compact #chgSetup .field{display:flex}
 #chR{margin:2px 0 0;font-size:.68rem;color:var(--muted)}
 body.charger.compact #chgStatus .small-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 #chCellV{font-size:.76rem;font-weight:700}
-#cText{white-space:pre-line}
+#cText,#trkText{white-space:pre-line}
+#trkDlg{width:min(460px,calc(100vw - 20px))}
+#trkDlg .m-body{font-size:.86rem;overflow:auto;min-height:0}
+#trkDlg p{margin:4px 0 8px}
+#trkDlg .chk{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:700}
+#trkDlg .chk input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent-deep)}
 #polDlg,#alarmDlg{width:min(520px,calc(100vw - 20px))}
 #polDlg .m-body{font-size:.88rem}
 #polDlg pre{font-family:var(--mono);font-size:.72rem;background:var(--white);border:2px solid var(--ink);border-radius:8px;padding:8px;overflow:auto}
@@ -583,8 +588,8 @@ body.mc #mMem .datagrid small{font-size:.6rem}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v35</small>
-    <span class="hpver num">v35</span>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v36</small>
+    <span class="hpver num">v36</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -836,6 +841,15 @@ body.mc #mMem .datagrid small{font-size:.6rem}
   <div class="m-head"><h2 id="cTitle" data-en="CONFIRM">KONFIRMASI</h2></div>
   <div class="m-body"><p id="cText"></p></div>
   <div class="m-foot"><div class="m-actions"><button id="cNo" data-en="Cancel">Batal</button><button id="cYes" class="danger" data-en="Continue">Lanjut</button></div></div>
+</dialog>
+
+<dialog id="trkDlg" aria-labelledby="trkTitle">
+  <div class="m-head"><h2 id="trkTitle" data-en="FORCE TRICKLE">PAKSA TRICKLE</h2></div>
+  <div class="m-body"><p id="trkText"></p>
+    <label class="chk"><input type="checkbox" id="trkOkCells"><span id="trkCells"></span></label>
+    <label class="chk"><input type="checkbox" id="trkOkWatch"><span data-en="The polarity is correct and I will watch the battery the whole time.">Polaritas benar dan saya akan mengawasi baterai selama proses.</span></label>
+  </div>
+  <div class="m-foot"><div class="m-actions"><button id="trkNo" data-en="Cancel">Batal</button><button id="trkYes" class="danger" data-en="Start trickle" disabled>Mulai trickle</button></div></div>
 </dialog>
 
 <dialog id="colorDlg" aria-labelledby="colorTitle">
@@ -2452,6 +2466,9 @@ const Charger = {
   rDelay:30000, rate:0.5, smooth:20000, etaSpan:60000,
   profiles:[], prof:'', shown:null, goal:0, R:null, ref:null, cv:null, hist:[], ocv:null, pre:false, preAmps:0, fullAt:0, tEst:0,
   audio:null, alarmKind:null, alarmTimer:0, muted:false, linkTimer:0,
+  /* Trickle pra-cas paksa: trk = null saat tidak dipakai. Waktu dalam ms. */
+  trk:null, forces:0, forceKey:'', forceAt:0,
+  forceWindow:60000, trkFirst:30000, trkEvery:60000, trkMinOn:15000, trkSettle:10000, trkDead:180000, trkLow:120000, trkLimit:1800000,
 
   get reason(){ return this.why ? this.why() : ''; },
   get running(){ return ['starting','charging','stopping'].includes(this.state); },
@@ -2511,7 +2528,7 @@ const Charger = {
       this.stopAlarm(); this.vStop = 0;
       if (!await this.restore()) return;
     }
-    this.open = false; this.state = 'idle'; this.vStop = 0;
+    this.open = false; this.state = 'idle'; this.vStop = 0; this.forces = 0;
     document.body.classList.remove('charger');
     for (const id of ['basis','side','logCard']) $(id).hidden = false;
     $('chgStatus').hidden = $('chgSetup').hidden = true;
@@ -2546,7 +2563,11 @@ const Charger = {
         return '';
       };
       let bad = check(vbat);
-      if (bad){ toast(bad, 'bad'); return; }
+      if (bad){
+        if (this.deep(c, vbat)) await this.force(c, vbat, bad, session);
+        else toast(bad, 'bad');
+        return;
+      }
       const lines = [
         ...(c.cells > 1 || c.custom ? [tr('2 sel ke atas: pastikan baterai punya BMS dengan balancing.', '2 cells or more: make sure the battery has a BMS with balancing.')] : []),
         tr(`Terbaca ${vbat.toFixed(2)} V`, `Reads ${vbat.toFixed(2)} V`) + (c.custom ? '' : tr(` = ${(vbat / c.cells).toFixed(2)} V/sel untuk ${c.cells}S`, ` = ${(vbat / c.cells).toFixed(2)} V/cell for ${c.cells}S`)),
@@ -2560,37 +2581,201 @@ const Charger = {
       bad = check(vbat);
       if (bad){ toast(bad, 'bad'); return; }
 
-      this.state = 'starting'; this.c = c;
-      // titik awal persentase: tegangan diam, dibaca saat output masih OFF
-      this.shown = c.byVolt ? Math.min(c.pct - 1, socFromVolt(vbat / c.cells, c.chem.full)) : null;
-      this.goal = this.shown || 0; this.R = this.ocv = this.cv = null; this.hist = [];
-      this.ref = { v:vbat, i:0 };
-      this.preAmps = Math.max(c.amps * 0.1, c.lost + 0.015);
-      this.pre = !c.custom && vbat / c.cells < c.chem.low && this.preAmps < c.amps;
-      this.paint();
-      const g = await readGroup(0);
-      if (!this.backup){
-        const now = await Bus.read(REG.VSET, 2, { prio:1 });
-        this.saveBackup({ vset:now[0], iset:now[1], m0:g.raw, hasClose:g.hasClose });
-      }
-      c.vRaw = Math.round(c.target * 100); c.iRaw = Math.round((this.pre ? this.preAmps : c.amps) * iScale());
-      await Bus.write(REG.ISET, c.iRaw);
-      await Bus.write(REG.VSET, c.vRaw);
-      this.base = await this.counters();
-      await this.writeLimits(c, this.base);
-      const back = await Bus.read(REG.VSET, 2, { prio:1 });
-      if (back[0] !== c.vRaw || back[1] !== c.iRaw) throw new Error(tr('modul tidak menerima V-SET / I-SET', 'the module did not accept V-SET / I-SET'));
-      if (session !== S.session) return;
-      Chart.clear();
-      await Bus.write(REG.ONOFF, 1, { retries:0 });
-      if (session !== S.session) return;
-      this.q = 0; this.t0 = this.tPrev = this.seen = this.fullAt = this.tEst = Date.now();
-      this.tailSince = this.lostSince = this.vStop = 0; this.needOff = false; this.rebased = false; this.why = null;
-      this.state = 'charging';
-      this.watchLink();
-      toast(tr('Charge dimulai.', 'Charging started.'));
+      this.forces = 0;
+      await this.launch(c, vbat, session);
     } catch (e) {
       if (session === S.session){ await this.turnOff(); toast(tr('Gagal memulai charge: ', 'Could not start charging: ') + e.message, 'bad'); }
+    } finally {
+      this.busy = false;
+      if (this.state === 'starting') this.state = 'idle';
+      this.paint();
+    }
+  },
+  async launch(c, vbat, session, resumed = false){
+    this.state = 'starting'; this.c = c;
+    // titik awal persentase: tegangan diam, dibaca saat output masih OFF
+    this.shown = c.byVolt ? Math.min(c.pct - 1, socFromVolt(vbat / c.cells, c.chem.full)) : null;
+    this.goal = this.shown || 0; this.R = this.ocv = this.cv = null; this.hist = [];
+    this.ref = { v:vbat, i:0 };
+    this.preAmps = Math.max(c.amps * 0.1, c.lost + 0.015);
+    this.pre = !c.custom && vbat / c.cells < c.chem.low && this.preAmps < c.amps;
+    this.paint();
+    await this.keepSettings();
+    c.vRaw = Math.round(c.target * 100); c.iRaw = Math.round((this.pre ? this.preAmps : c.amps) * iScale());
+    await Bus.write(REG.ISET, c.iRaw);
+    await Bus.write(REG.VSET, c.vRaw);
+    this.base = await this.counters();
+    await this.writeLimits(c, this.base);
+    const back = await Bus.read(REG.VSET, 2, { prio:1 });
+    if (back[0] !== c.vRaw || back[1] !== c.iRaw) throw new Error(tr('modul tidak menerima V-SET / I-SET', 'the module did not accept V-SET / I-SET'));
+    if (session !== S.session) return;
+    if (!resumed) Chart.clear();
+    await Bus.write(REG.ONOFF, 1, { retries:0 });
+    if (session !== S.session) return;
+    if (!resumed) this.q = 0;                        // lanjutan trickle: mAh sesi tetap dihitung
+    this.t0 = this.tPrev = this.seen = this.fullAt = this.tEst = Date.now();
+    this.tailSince = this.lostSince = this.vStop = 0; this.needOff = false; this.rebased = false; this.why = null;
+    this.state = 'charging';
+    this.watchLink();
+    toast(tr('Charge dimulai.', 'Charging started.'));
+  },
+  async keepSettings(){
+    const g = await readGroup(0);
+    if (this.backup) return;
+    const now = await Bus.read(REG.VSET, 2, { prio:1 });
+    this.saveBackup({ vset:now[0], iset:now[1], m0:g.raw, hasClose:g.hasClose });
+  },
+
+  /* ---------- trickle pra-cas paksa: sel terlalu kosong atau BMS memutus ---------- */
+  deep(c, v){ return !c.custom && (v < 0.5 || v / c.cells < c.chem.min); },
+  async force(c, vbat, why, session){
+    const key = c.cells + '|' + $('chChem').value, now = Date.now();
+    if (key !== this.forceKey || now - this.forceAt > this.forceWindow) this.forces = 0;
+    this.forceKey = key; this.forceAt = now;
+    if (++this.forces < 3){
+      toast(why + tr(` (Paksa ${this.forces}/3: tekan lagi untuk opsi Trickle Pra-Cas.)`, ` (Force ${this.forces}/3: press again for the trickle pre-charge option.)`), 'bad');
+      return;
+    }
+    this.forces = 0;
+    if (!await this.askTrickle(c, vbat) || session !== S.session) return;
+    await this.startTrickle(c, session);
+  },
+  trickleCfg(c){
+    const tv = Math.round(c.cells * c.chem.low * 100) / 100, bleed = tv / BLEED_OHM;
+    const net = c.cap ? Math.min(0.1, Math.max(0.03, c.cap * 0.03)) : 0.05;       // arus yang masuk ke sel
+    return { tv, amps:Math.min(c.amps, net + bleed), lost:bleed + 0.008, goal:c.cells * (c.chem.min + 0.05) };
+  },
+  askTrickle(c, vbat){
+    const t = this.trickleCfg(c), per = vbat / c.cells, likely = [];
+    for (let n = 1; n < c.cells; n++) if (vbat / n >= c.chem.low + 0.2 && vbat / n <= c.chem.full + 0.02) likely.push(n + 'S');
+    const lines = [
+      vbat < 0.5 ? tr('Terbaca 0 V: BMS mungkin memutus, atau baterai belum tersambung.', 'Reads 0 V: the BMS may have cut off, or no battery is connected.')
+        : tr(`Terbaca ${vbat.toFixed(2)} V = ${per.toFixed(2)} V/sel untuk ${c.cells}S.`, `Reads ${vbat.toFixed(2)} V = ${per.toFixed(2)} V/cell for ${c.cells}S.`),
+      tr(`Diisi sekitar ${(t.amps * 1000).toFixed(0)} mA, tegangan dibatasi ${t.tv.toFixed(2)} V, sampai tegangan diam mencapai ${t.goal.toFixed(2)} V. Bila port tetap 0 V dan arus tidak mengalir, batas tegangan dinaikkan ke ${c.target.toFixed(2)} V untuk membangunkan BMS (arus tetap kecil). Setelah itu charge normal berjalan sendiri. Berhenti otomatis paling lama ${Math.round(this.trkLimit / 60000)} menit.`,
+        `Charged at about ${(t.amps * 1000).toFixed(0)} mA, voltage limited to ${t.tv.toFixed(2)} V, until the resting voltage reaches ${t.goal.toFixed(2)} V. If the port stays at 0 V and no current flows, the voltage limit is raised to ${c.target.toFixed(2)} V to wake the BMS (current stays small). Normal charging then starts by itself. Stops automatically after ${Math.round(this.trkLimit / 60000)} minutes at most.`),
+      tr('BAHAYA: sel yang terlalu lama kosong (di bawah 1,5 V) bisa rusak di dalam, panas, atau terbakar. Jangan lanjut bila baterai kembung, bocor, atau berbau.', 'DANGER: a cell left empty for too long (below 1.5 V) can be damaged inside, overheat or catch fire. Do not continue if the battery is swollen, leaking or smells.')
+    ];
+    if (vbat >= 0.5 && per < c.chem.min - 1) lines.push(tr(`PERINGATAN: ${per.toFixed(2)} V/sel sangat rendah. Bila ini bukan karena BMS, sel kemungkinan sudah rusak.`, `WARNING: ${per.toFixed(2)} V/cell is very low. Unless the BMS causes this, the cells are probably damaged.`));
+    if (likely.length) lines.push(tr(`PERINGATAN: ${vbat.toFixed(2)} V juga cocok untuk baterai ${likely.join(' / ')} yang sehat. Jumlah sel yang salah membuat overcharge.`, `WARNING: ${vbat.toFixed(2)} V also fits a healthy ${likely.join(' / ')} battery. A wrong cell count causes overcharge.`));
+    return new Promise(resolve => {
+      const d = $('trkDlg'), a = $('trkOkCells'), b = $('trkOkWatch'), yes = $('trkYes');
+      text('trkText', lines.join('\n\n'));
+      text('trkCells', tr(`Baterai ini benar ${c.cells}S (sudah dicek di label atau dihitung selnya).`, `This battery really is ${c.cells}S (checked on the label or counted).`));
+      a.checked = b.checked = false; yes.disabled = true;
+      a.onchange = b.onchange = () => { yes.disabled = !(a.checked && b.checked); };
+      d.returnValue = 'no';
+      d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once:true });
+      d.showModal(); $('trkNo').focus();
+    });
+  },
+  async startTrickle(c, session){
+    const readV = async () => (await Bus.read(REG.VOUT, 1, { prio:1 }))[0] / 100;
+    const vbat = await readV();                      // bisa berubah selama dialog terbuka
+    if (session !== S.session) return;
+    if (!this.deep(c, vbat)){ toast(tr('Tegangan sudah di atas batas minimal. Tekan MULAI CHARGE.', 'The voltage is now above the minimum. Press START CHARGING.'), 'warn'); return; }
+    if ((await Bus.read(REG.ONOFF, 1, { prio:1 }))[0]){ toast(tr('Output masih ON. Matikan dulu.', 'The output is still ON. Turn it off first.'), 'bad'); return; }
+    const t = this.trickleCfg(c);
+    this.state = 'starting'; this.c = c; this.paint();
+    this.shown = this.R = this.ocv = this.cv = null; this.goal = 0; this.hist = []; this.pre = false;
+    await this.keepSettings();
+    c.vRaw = Math.round(t.tv * 100); c.iRaw = Math.round(t.amps * iScale());
+    await Bus.write(REG.ISET, c.iRaw);
+    await Bus.write(REG.VSET, c.vRaw);
+    this.base = await this.counters();
+    // OVP tetap mengikuti target penuh: BMS yang bangun bisa memperlihatkan tegangan di atas batas trickle.
+    await this.writeLimits({ ...c, amps:t.amps, hours:this.trkLimit / 3600e3, cap:0 }, this.base);
+    const back = await Bus.read(REG.VSET, 2, { prio:1 });
+    if (back[0] !== c.vRaw || back[1] !== c.iRaw) throw new Error(tr('modul tidak menerima V-SET / I-SET', 'the module did not accept V-SET / I-SET'));
+    if (session !== S.session) return;
+    Chart.clear();
+    await Bus.write(REG.ONOFF, 1, { retries:0 });
+    if (session !== S.session) return;
+    const now = Date.now();
+    this.q = 0; this.t0 = this.tPrev = this.seen = now; this.vStop = 0; this.needOff = false; this.why = null;
+    this.trk = { ...t, low:t.tv, phase:'on', at:now, rounds:0, flow:false, stalled:false, seen:vbat >= c.cells * (c.chem.min - 1), lowSince:0, idleSince:0 };
+    this.state = 'charging';
+    this.watchLink();
+    toast(tr('Trickle pra-cas dimulai.', 'Trickle pre-charge started.'));
+  },
+  /* Output menyala sebentar-sebentar dimatikan: hanya tegangan diam yang menentukan baterai sudah pulih. */
+  watchTrickle(r, now){
+    const c = this.c, t = this.trk, { v, i, temp } = this.last, age = now - t.at, on = !!r[REG.ONOFF];
+    const floor = c.cells * (c.chem.min - 1);
+    let bad = null;
+    if (r[REG.PROTECT]){ const code = PROTECT_NAMES[r[REG.PROTECT]] || r[REG.PROTECT]; bad = () => tr(`Proteksi modul aktif: ${code}.`, `Module protection active: ${code}.`); }
+    else if (c.tempMax && temp !== null && temp > c.tempMax) bad = () => tr(`Suhu probe ${temp.toFixed(1)} °C melebihi batas.`, `Probe temperature ${temp.toFixed(1)} °C is over the limit.`);
+    else if (now - this.t0 > this.trkLimit) bad = () => tr('Trickle tidak memulihkan baterai dalam batas waktu. Sel kemungkinan rusak.', 'Trickle did not recover the battery within the time limit. The cells are probably damaged.');
+    else if (t.phase === 'on'){
+      if (on && age > 500 && v > t.tv + 0.15) this.trickleRest();          // BMS bangun: tegangan asli muncul
+      else if (age > 3000){
+        if (!on) bad = () => tr('Output dimatikan di luar aplikasi.', 'The output was turned off outside the app.');
+        else if (r[REG.VSET] !== c.vRaw || r[REG.ISET] !== c.iRaw) bad = () => tr('V-SET / I-SET diubah di modul.', 'V-SET / I-SET was changed on the module.');
+        else {
+          if (i > t.lost) t.flow = true;
+          if (v < floor) t.lowSince ||= now; else t.lowSince = 0;
+          t.idleSince = v >= t.tv - 0.05 && i <= t.lost ? t.idleSince || now : 0;
+          if (t.lowSince && now - t.lowSince >= this.trkLow) bad = () => tr(`Tegangan tetap di bawah ${floor.toFixed(1)} V meski diisi: sel atau kabel korslet.`, `Voltage stays below ${floor.toFixed(1)} V while charging: shorted cell or wiring.`);
+          else if (age >= (t.rounds ? this.trkEvery : this.trkFirst) || (t.idleSince && now - t.idleSince >= 3000 && age >= this.trkMinOn)) this.trickleRest();
+        }
+      }
+    } else if (t.phase === 'rest'){
+      if (on && age > 3000) bad = () => tr('Output dinyalakan di luar aplikasi.', 'The output was turned on outside the app.');
+      else if (!on && age >= this.trkSettle){
+        const per = v / c.cells;
+        if (per > c.chem.full + 0.05) bad = () => tr(`Terbaca ${v.toFixed(2)} V, terlalu tinggi untuk ${c.cells}S. Cek jumlah sel.`, `Reads ${v.toFixed(2)} V, too high for ${c.cells}S. Check the cell count.`);
+        else if (v >= t.goal){ this.trickleDone(); return; }
+        else if (v < floor && t.seen) bad = () => tr('Tegangan hilang: baterai dicabut atau BMS memutus lagi.', 'Voltage gone: battery removed or the BMS cut off again.');
+        else if (v < floor && !t.flow && now - this.t0 >= this.trkDead) bad = () => tr('Tidak ada tanda baterai (0 V, tidak ada arus). BMS tidak bangun, sambungan putus, atau belum ada baterai.', 'No sign of a battery (0 V, no current). The BMS did not wake, the wiring is open, or there is no battery.');
+        else {
+          t.seen ||= v >= floor;
+          // BMS yang tidak bangun (tidak ada arus, atau arus berhenti padahal port masih 0 V) butuh tegangan cas penuh.
+          // Begitu tegangan baterai terlihat, batasnya diturunkan lagi.
+          this.trickleResume(!t.seen && (!t.flow || t.stalled) ? c.target : v >= floor ? t.low : t.tv);
+        }
+      }
+    }
+    if (bad) this.finish(bad, false);
+  },
+  async trickleRest(){
+    const t = this.trk;
+    if (!t || t.phase !== 'on') return;
+    t.phase = 'pause';
+    const ok = await this.turnOff();
+    if (this.trk !== t) return;
+    if (!ok){ this.finish(() => tr('Output gagal dimatikan saat cek tegangan.', 'The output could not be turned off for the voltage check.'), false); return; }
+    t.phase = 'rest'; t.at = Date.now(); t.rounds++; t.stalled = !!t.idleSince; t.idleSince = 0;
+  },
+  async trickleResume(tv){
+    const t = this.trk, c = this.c;
+    if (!t || t.phase !== 'rest') return;
+    t.phase = 'resume';
+    try {
+      if (tv !== t.tv){
+        await Bus.write(REG.VSET, Math.round(tv * 100), { prio:3 });
+        if (this.trk !== t) return;
+        t.tv = tv; c.vRaw = Math.round(tv * 100);
+      }
+      await Bus.write(REG.ONOFF, 1, { prio:3, retries:0 });           // prio sama dengan mematikan: urutannya tidak bisa terbalik
+    }
+    catch (e) { if (this.trk === t) this.finish(() => tr('Gagal menyalakan output lagi: ', 'Could not turn the output on again: ') + e.message, false); return; }
+    if (this.trk !== t) return;
+    t.phase = 'on'; t.at = Date.now();
+  },
+  async trickleDone(){
+    const c = this.c, session = S.session;
+    this.trk = null; this.state = 'starting'; this.busy = true; this.paint();
+    try {
+      const vbat = (await Bus.read(REG.VOUT, 1, { prio:1 }))[0] / 100;
+      if (session !== S.session) return;
+      if (vbat < c.cells * c.chem.min || vbat > c.target + 0.02) throw new Error(tr(`tegangan berubah menjadi ${vbat.toFixed(2)} V`, `the voltage changed to ${vbat.toFixed(2)} V`));
+      log('info', tr(`Trickle selesai di ${vbat.toFixed(2)} V, lanjut charge normal.`, `Trickle finished at ${vbat.toFixed(2)} V, continuing with normal charging.`));
+      await this.launch(c, vbat, session, true);
+      if (this.state === 'charging'){ toast(tr('Trickle selesai, charge normal berjalan.', 'Trickle finished, normal charging is running.')); if ($('chSound').value === 'on') this.beep(); }
+    } catch (e) {
+      if (session !== S.session) return;
+      const off = await this.turnOff();
+      this.state = 'stopped'; this.needOff = !off; this.why = () => tr('Gagal lanjut ke charge normal: ', 'Could not continue with normal charging: ') + e.message;
+      this.alarm(off ? 'done' : 'fail', off ? tr('BERHENTI, CABUT BATERAI', 'STOPPED, REMOVE BATTERY') : tr('MATIKAN MODUL!', 'TURN THE MODULE OFF!'), this.reason);
     } finally {
       this.busy = false;
       if (this.state === 'starting') this.state = 'idle';
@@ -2632,6 +2817,7 @@ const Charger = {
   watch(r, now){
     const c = this.c, { v, i, temp } = this.last, age = now - this.t0;
     this.q += i * Math.min(5, (now - this.tPrev) / 1000) / 3600; this.tPrev = now;
+    if (this.trk){ this.watchTrickle(r, now); return; }
     const settled = now - this.fullAt > 3000;                 // arus baru saja dinaikkan dari pra-cas
     let bad = null, done = null, gone = false;
     if (r[REG.PROTECT]){ const code = PROTECT_NAMES[r[REG.PROTECT]] || r[REG.PROTECT]; bad = () => tr(`Proteksi modul aktif: ${code}.`, `Module protection active: ${code}.`); }
@@ -2728,6 +2914,7 @@ const Charger = {
   async finish(why, ok, alarm = true, watchRemoval = true){
     if (this.state !== 'charging') return;
     this.state = 'stopping';
+    if (this.trk){ this.trk = null; watchRemoval = false; }   // saat trickle tegangan belum bisa dipakai menebak pencabutan
     const vStop = this.last?.v || 0;
     this.elapsed = Date.now() - this.t0; this.why = why; this.paint();
     const off = await this.turnOff();
@@ -2781,8 +2968,10 @@ const Charger = {
     beat();
   },
   onDisconnect(){
+    this.forces = 0;
+    if ($('trkDlg').open) $('trkDlg').close('no');
     if (!this.running) return;
-    this.state = 'stopped'; this.vStop = 0; this.why = () => tr('Koneksi terputus saat mengecas.', 'Connection lost while charging.');
+    this.trk = null; this.state = 'stopped'; this.vStop = 0; this.why = () => tr('Koneksi terputus saat mengecas.', 'Connection lost while charging.');
     this.alarm('fail', tr('KONEKSI TERPUTUS', 'DISCONNECTED'), tr('Output modul mungkin masih ON. Matikan dari tombol power di modul, lalu cabut baterai.', 'The module output may still be ON. Turn it off with the module power button, then remove the battery.'));
     this.paint();
   },
@@ -2829,7 +3018,8 @@ const Charger = {
     const running = this.running, c = running || this.state !== 'idle' ? this.c || this.cfg() : this.cfg();
     const x = S.mode && S.regs ? this.last : null;
     const busyText = tr('MENGECAS', 'CHARGING');
-    const badge = this.state === 'charging' ? (this.pre ? tr('PRA-CAS', 'PRE-CHARGE') : `${busyText} · ${S.regs?.[REG.CVCC] ? 'CC' : 'CV'}`)
+    const t = this.state === 'charging' ? this.trk : null;
+    const badge = t ? 'TRICKLE' : this.state === 'charging' ? (this.pre ? tr('PRA-CAS', 'PRE-CHARGE') : `${busyText} · ${S.regs?.[REG.CVCC] ? 'CC' : 'CV'}`)
       : { idle:tr('SIAP', 'READY'), starting:tr('MEMULAI…', 'STARTING…'), stopping:tr('MEMATIKAN…', 'STOPPING…'), done:tr('SELESAI', 'DONE'), stopped:tr('BERHENTI', 'STOPPED') }[this.state];
     text('chState', badge);
     $('chState').className = 'badge ' + (this.state === 'charging' ? 'cv' : this.state === 'done' ? 'on' : this.state === 'stopped' ? 'prot' : '');
@@ -2848,7 +3038,11 @@ const Charger = {
       `Charging path resistance ${(this.R * 1000).toFixed(0)} mΩ (cell, wires, clips, protection). Used only to estimate %, not a measure of battery health.`));
     this.bar(c, x);
     let note = tr('Sambungkan baterai saat output OFF, cek tegangan yang terbaca, lalu Mulai.', 'Connect the battery while the output is OFF, check the voltage shown, then Start.');
-    if (this.state === 'charging'){
+    if (t){
+      const wait = (t.phase === 'rest' ? this.trkSettle : t.rounds ? this.trkEvery : this.trkFirst) - (Date.now() - t.at), sec = Math.max(0, Math.ceil(wait / 1000));
+      note = t.phase === 'rest' ? tr(`Output dimatikan sebentar, cek tegangan diam (${sec} s). Perlu ≥ ${t.goal.toFixed(2)} V.`, `Output off for a moment, checking the resting voltage (${sec} s). Needs ≥ ${t.goal.toFixed(2)} V.`)
+        : tr(`Trickle ${(t.amps * 1000).toFixed(0)} mA, dibatasi ${t.tv.toFixed(2)} V. Cek tegangan diam dalam ${sec} s. Awasi baterai.`, `Trickle ${(t.amps * 1000).toFixed(0)} mA, limited to ${t.tv.toFixed(2)} V. Resting voltage check in ${sec} s. Watch the battery.`);
+    } else if (this.state === 'charging'){
       const left = this.cv ? this.eta() : null;
       note = this.pre ? tr(`Sel kosong: dicas ${(this.preAmps * 1000).toFixed(0)} mA sampai ${c.chem.low.toFixed(1)} V/sel.`, `Empty cell: charging at ${(this.preAmps * 1000).toFixed(0)} mA up to ${c.chem.low.toFixed(1)} V/cell.`)
         : this.tailSince ? tr(`Arus sudah di bawah batas, cut off dalam ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`, `Current is below the limit, cut off in ${Math.max(0, Math.ceil((this.tailHold - (Date.now() - this.tailSince)) / 1000))} s.`)
@@ -2976,6 +3170,8 @@ const Charger = {
     this.initProfiles(changed);
     $('chgBtn').onclick = () => { if (this.open) this.exit(); else $('polDlg').showModal(); };
     $('polNo').onclick = () => $('polDlg').close();
+    $('trkNo').onclick = () => $('trkDlg').close('no');
+    $('trkYes').onclick = () => $('trkDlg').close('yes');
     $('polYes').onclick = () => { $('polDlg').close(); this.audioInit(); this.enter(); };
     $('chStartBtn').onclick = () => {
       if (this.state === 'charging') this.finish(() => tr('Dihentikan pengguna.', 'Stopped by user.'), false, false);
