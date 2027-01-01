@@ -583,8 +583,8 @@ body.mc #mMem .datagrid small{font-size:.6rem}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v34</small>
-    <span class="hpver num">v34</span>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v35</small>
+    <span class="hpver num">v35</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -1977,12 +1977,12 @@ const Chart = {
     $('pollRate').disabled = on;          // mode Analisis selalu secepat mungkin
     this.draw();
   },
-  // Gambar ulang karena data baru dibatasi 20x per detik, dan lebih jarang lagi bila HP-nya lambat.
+  // Tiap data baru digambar (paling banyak sekali per refresh layar); bila proses gambarnya berat, otomatis lebih jarang.
   // Semua data tetap direkam; puncak dan lembah tetap digambar.
   wait:0, drawnAt:0, cost:0,
   request(){
     if (this.raf || this.wait) return;
-    const left = this.drawnAt + Math.min(250, Math.max(50, this.cost * 6)) - performance.now();
+    const left = this.drawnAt + Math.min(250, Math.max(15, this.cost * 5)) - performance.now();
     if (left > 0){ this.wait = setTimeout(() => { this.wait = 0; this.request(); }, left); return; }
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
