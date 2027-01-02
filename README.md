@@ -9,6 +9,8 @@ CH340C atau JDY-31 yang sudah dipasangkan. Semua fitur, termasuk Mode Charger.
 
 **Koreksi baca arus**: bila arus yang terbaca berbeda dari alat ukur, isi selisihnya di ⚙ Pengaturan → Koreksi (mA) = angka alat ukur − angka modul. Default 0. Berlaku untuk tampilan, grafik, export, dan Mode Charger; setelan arus (I-SET) serta Output Ah/Wh dari modul tidak diubah.
 
+**Arus cut off minimal 35 mA**: di sekitar 30 mA modul tidak bisa mengukur arus dengan stabil (terbaca bergantian dengan 0). Karena itu cut off tidak pernah lebih rendah dari 35 mA (arus charge paling kecil 0,06 A), dan bila arus yang sudah serendah itu berubah jadi 0, dianggap baterai penuh (bukan baterai lepas).
+
 **Tahap charger di export**: bila data direkam selama Mode Charger, file XLSX mendapat kolom Tahap Charger (Siap, Mulai, Trickle, Trickle (cek tegangan), Pra-cas, Charge normal, Cut off, Dihentikan).
 
 ## HP Android (Chrome 138 atau lebih baru)

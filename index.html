@@ -602,8 +602,8 @@ body.mc #mMem .datagrid small{font-size:.6rem}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v38</small>
-    <span class="hpver num">v38</span>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v39</small>
+    <span class="hpver num">v39</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -2504,10 +2504,13 @@ const CHG_KEY = 'sk150_chg2';
 const PROF_KEY = 'sk150_profiles';
 const PROF_FIELDS = ['chCells','chChem','chCustom','chCap','chAmps','chPct','chTail','chTemp','chHours'];
 const DEFAULT_HOURS = 12;
+// Di sekitar 30 mA modul tidak bisa mengukur arus dengan stabil (terbaca bergantian dengan 0),
+// jadi cut off tidak pernah lebih rendah dari 35 mA dan nol sesudah arus serendah itu bukan "baterai lepas".
+const MIN_TAIL = 0.035, FADE_ZONE = 0.05;
 
 const Charger = {
   open:false, state:'idle', busy:false, c:null, last:null, backup:null, q:0, t0:0, tPrev:0, seen:0,
-  tailSince:0, lostSince:0, vStop:0, stopAt:0, needOff:false, offBusy:false, why:null, elapsed:0,
+  tailSince:0, lostSince:0, lastFlow:0, vStop:0, stopAt:0, needOff:false, offBusy:false, why:null, elapsed:0,
   tailHold:60000, lostHold:5000, linkLimit:10000,
   // persentase: jeda ukur hambatan, laju naik maksimum (%/detik), penghalusan, rentang data sisa waktu
   rDelay:30000, rate:0.5, smooth:20000, etaSpan:60000,
@@ -2545,7 +2548,7 @@ const Charger = {
     const bleed = target / BLEED_OHM;
     return {
       custom, chem, cells, pct, byVolt, cellV, target, cap, amps, hours, bleed,
-      tail: Math.max(amps * Number($('chTail').value) / 100, bleed + 0.01),     // cara TP4056: % dari arus cas
+      tail: Math.max(amps * Number($('chTail').value) / 100, MIN_TAIL, bleed + 0.01),     // cara TP4056: % dari arus cas
       lost: bleed + 0.008,
       maxAh: cap ? cap * 1.3 : Infinity,
       tempMax: Number($('chTemp').value)
@@ -2554,9 +2557,12 @@ const Charger = {
   problem(c){
     if (!(c.target >= 0.5 && c.target <= 40)) return tr('Tegangan target harus 0.50–40.00 V.', 'Target voltage must be 0.50–40.00 V.');
     if (c.cap !== 0 && !(c.cap >= 0.02 && c.cap <= 1000)) return tr('Kapasitas minimal 20 mAh, atau kosongkan bila tidak diketahui.', 'Capacity must be at least 20 mAh, or leave it empty if unknown.');
-    if (!(c.amps >= 0.02 && c.amps <= 8)) return tr('Arus charge harus 0.02–8.00 A.', 'Charge current must be 0.02–8.00 A.');
+    if (!(c.amps > 0 && c.amps <= 8)) return tr('Arus charge harus 0.06–8.00 A.', 'Charge current must be 0.06–8.00 A.');
     if (c.target * c.amps > 150) return tr(`Daya ${(c.target * c.amps).toFixed(0)} W melebihi 150 W. Turunkan arus charge.`, `${(c.target * c.amps).toFixed(0)} W exceeds 150 W. Lower the charge current.`);
-    if (!(c.amps > c.tail * 1.5)) return tr('Arus charge terlalu kecil untuk tegangan ini. Naikkan arus charge.', 'Charge current is too small for this voltage. Raise the charge current.');
+    if (!(c.amps > c.tail * 1.5)){
+      const mA = (c.tail * 1000).toFixed(0), min = (Math.floor(c.tail * 150) / 100 + 0.01).toFixed(2);
+      return tr(`Arus charge terlalu kecil: arus cut off ${mA} mA (paling kecil 35 mA), jadi arus charge minimal ${min} A.`, `Charge current is too small: the cut off current is ${mA} mA (never below 35 mA), so charge with at least ${min} A.`);
+    }
     if (!(c.hours >= 0.1 && c.hours <= 99.9)) return tr('Batas waktu harus 0.1–99.9 jam.', 'Time limit must be 0.1–99.9 hours.');
     return '';
   },
@@ -2668,7 +2674,7 @@ const Charger = {
     if (session !== S.session) return;
     if (!resumed) this.q = 0;                        // lanjutan trickle: mAh sesi tetap dihitung
     this.t0 = this.tPrev = this.seen = this.fullAt = this.tEst = Date.now();
-    this.tailSince = this.lostSince = this.vStop = 0; this.needOff = false; this.rebased = false; this.why = null;
+    this.tailSince = this.lostSince = this.lastFlow = this.vStop = 0; this.needOff = false; this.rebased = false; this.why = null;
     this.state = 'charging';
     this.watchLink();
     toast(tr('Charge dimulai.', 'Charging started.'));
@@ -2874,6 +2880,10 @@ const Charger = {
     if (this.trk){ this.watchTrickle(r, now); return; }
     const settled = now - this.fullAt > 3000;                 // arus baru saja dinaikkan dari pra-cas
     let bad = null, done = null, gone = false;
+    // Arus terakhir yang masih terbaca. Bila sudah di batas kemampuan ukur modul, nol sesudahnya berarti
+    // arus turun di bawah yang bisa dibaca (baterai penuh), bukan baterai terlepas.
+    if (i > c.lost) this.lastFlow = i;
+    const faded = !this.pre && i <= c.lost && this.lastFlow > 0 && this.lastFlow <= Math.min(FADE_ZONE, c.tail * 1.2);
     if (r[REG.PROTECT]){ const code = PROTECT_NAMES[r[REG.PROTECT]] || r[REG.PROTECT]; bad = () => tr(`Proteksi modul aktif: ${code}.`, `Module protection active: ${code}.`); }
     else if (v > c.target + Math.max(0.15, c.target * 0.01)) bad = () => tr(`Tegangan ${v.toFixed(2)} V melebihi target.`, `Voltage ${v.toFixed(2)} V exceeds the target.`);
     else if (c.tempMax && temp !== null && temp > c.tempMax) bad = () => tr(`Suhu probe ${temp.toFixed(1)} °C melebihi batas.`, `Probe temperature ${temp.toFixed(1)} °C is over the limit.`);
@@ -2884,7 +2894,7 @@ const Charger = {
       else if (settled && (r[REG.VSET] !== c.vRaw || r[REG.ISET] !== c.iRaw)) bad = () => tr('V-SET / I-SET diubah di modul.', 'V-SET / I-SET was changed on the module.');
       // Baterai yang terlepas membuat output naik ke V-SET. Selama tegangan masih di bawah target,
       // baterai masih ada walau arus kecil terbaca (hampir) nol oleh modul.
-      else if (i <= c.lost && v >= c.target - 0.05){
+      else if (i <= c.lost && !faded && v >= c.target - 0.05){
         this.lostSince ||= now;
         if (now - this.lostSince >= this.lostHold){
           gone = true;
@@ -2904,7 +2914,9 @@ const Charger = {
         if (v / c.cells >= c.chem.low + 0.05) this.fullCurrent(now);
       } else {
         this.estimate(r, now);
-        if (settled && v >= c.target - 0.05 && i > c.lost && i <= c.tail * (this.tailSince ? 1.05 : 1)){
+        // histeresis minimal 3 mA agar hitung mundur tidak diulang oleh pembacaan yang bergoyang
+        const limit = this.tailSince ? c.tail + Math.max(c.tail * 0.05, 0.003) : c.tail;
+        if (settled && v >= c.target - 0.05 && (faded || (i > c.lost && i <= limit))){
           this.tailSince ||= now;
           if (now - this.tailSince >= this.tailHold) done = () => c.pct >= 100 ? tr('Baterai penuh.', 'Battery full.') : tr(`Target ${c.pct}% tercapai.`, `Target ${c.pct}% reached.`);
         } else this.tailSince = 0;
@@ -2916,7 +2928,7 @@ const Charger = {
   fullCurrent(now){
     const c = this.c;
     this.ref = { v:this.last.v, i:this.last.i };             // lompatan arus ini dipakai mengukur hambatan
-    this.pre = false; this.fullAt = now;
+    this.pre = false; this.fullAt = now; this.lastFlow = 0;
     c.iRaw = Math.round(c.amps * iScale());
     Bus.write(REG.ISET, c.iRaw).catch(e => this.finish(() => tr('Gagal menaikkan arus: ', 'Could not raise the current: ') + e.message, false));
   },
