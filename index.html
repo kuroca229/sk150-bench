@@ -420,8 +420,17 @@ dialog{box-shadow:none;border:7px solid transparent;border-radius:0;border-image
   background:radial-gradient(color-mix(in srgb, var(--on-accent) 34%, transparent) 1.5px, transparent 2px) 0 0/8px 8px;
   -webkit-mask-image:linear-gradient(255deg, #000, transparent 45%);mask-image:linear-gradient(255deg, #000, transparent 45%)}
 
-/* ===== Mode HP (Android): kontrol dan monitoring saja, tanpa Mode Charger ===== */
+/* ===== Mode HP (Android): kontrol dan monitoring; Mode Charger tersembunyi (lihat secretEntry) ===== */
 html.hp #chgBtn{display:none}
+.hponly{display:none}
+html.hp .hponly{display:block}
+html.hp body.charger #chgBtn{display:inline-block}
+html.hp body.charger #chgSetup:not([hidden]){display:flex;flex-direction:column;gap:9px}
+html.hp body.charger .chg-grid :is(input,select),html.hp body.charger .chg-row button{min-height:40px}
+html.hp body.charger #chStartBtn{min-height:58px;flex:0 0 auto}
+@media (orientation:landscape){
+  html.hp body.charger .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"basis side" "chart side"}
+}
 html.hp .field:has(#baud){display:none}
 html.hp #chart{touch-action:pan-y}
 @media (max-width:560px){
@@ -593,8 +602,8 @@ body.mc #mMem .datagrid small{font-size:.6rem}
 <header class="card">
   <div class="brand">
     <h1>SK150 PRO/C BENCH</h1>
-    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v37</small>
-    <span class="hpver num">v37</span>
+    <small>ZK-SK150 Pro/C · Modbus-RTU · 8N1 · v38</small>
+    <span class="hpver num">v38</span>
   </div>
   <div class="conn">
     <button id="pickBtn" data-en="Select Port">Pilih Port</button>
@@ -907,6 +916,7 @@ body.mc #mMem .datagrid small{font-size:.6rem}
        | anoda
 -OUT --+------------- (-) baterai</pre>
     <p data-en="Batteries of 2S and up must have a BMS / balancing. Never leave charging unattended.">Baterai 2S ke atas wajib memakai BMS / balancing. Jangan tinggalkan pengisian tanpa pengawasan.</p>
+    <p class="hponly" data-en="<b>On a phone:</b> keep the screen on and this app in front. If the app is minimized, the screen is locked, or Bluetooth drops, the automatic cut off may NOT run. Stay near the battery."><b>Di HP:</b> biarkan layar menyala dan aplikasi ini tetap di depan. Kalau aplikasi diminimize, layar dikunci, atau Bluetooth terputus, auto cut off bisa TIDAK berjalan. Tetap di dekat baterai.</p>
   </div>
   <div class="m-foot"><div class="m-actions"><button id="polNo" data-en="Cancel">Batal</button><button id="polYes" class="primary" data-en="I understand">Saya mengerti</button></div></div>
 </dialog>
@@ -1306,7 +1316,7 @@ function toSample(r){
   }
   const ic = readI(r);
   // Daya dari modul dihitung dengan arus yang belum dikoreksi, jadi dihitung ulang bila koreksi dipakai.
-  return { t:Date.now(), v, i:ic, p:ic === i ? raw / S.powerScale : Math.round(v * ic * 100) / 100, uin:r[REG.UIN]/100, on:r[REG.ONOFF] ? 1 : 0, mode:r[REG.CVCC] ? 'CC' : 'CV' };
+  return { t:Date.now(), v, i:ic, p:ic === i ? raw / S.powerScale : Math.round(v * ic * 100) / 100, uin:r[REG.UIN]/100, on:r[REG.ONOFF] ? 1 : 0, mode:r[REG.CVCC] ? 'CC' : 'CV', stage:Charger.stage() };
 }
 function render(r){
   S.shownAt = performance.now();
@@ -2255,6 +2265,9 @@ const Xlsx = {
     ['Output', 10, 6, s => s.on ? 'ON' : 'OFF'],
     ['Mode', 9, 6, s => s.mode]
   ],
+  stageCol:[() => tr('Tahap Charger', 'Charger Stage'), 24, 6, s => ({
+    ready:tr('Siap', 'Ready'), start:tr('Mulai', 'Starting'), trickle:'Trickle', rest:tr('Trickle (cek tegangan)', 'Trickle (voltage check)'),
+    pre:tr('Pra-cas', 'Pre-charge'), normal:tr('Charge normal', 'Normal charge'), cut:'Cut off', stop:tr('Dihentikan', 'Stopped') })[s.stage] || '-'],
   /* Riwayat panjang bisa ratusan ribu baris: dikerjakan bertahap dan memberi giliran tiap ±30 ms,
      supaya layar, tombol, dan polling tidak membeku selama file disusun. */
   turn:0,
@@ -2263,14 +2276,15 @@ const Xlsx = {
     await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
     this.turn = performance.now();
   },
+  columns(data){ return data.some(s => s.stage) ? [...this.cols, this.stageCol] : this.cols; },
   async sheet(data){
-    const t0 = data[0].t, L = n => String.fromCharCode(65 + n), ref = `A1:${L(this.cols.length-1)}${data.length+1}`;
+    const t0 = data[0].t, L = n => String.fromCharCode(65 + n), cols = this.columns(data), ref = `A1:${L(cols.length-1)}${data.length+1}`;
     const str = (at, style, v) => `<c r="${at}" s="${style}" t="inlineStr"><is><t>${v}</t></is></c>`;
-    const rows = [`<row r="1" ht="20" customHeight="1">${this.cols.map((c, k) => str(L(k)+1, 1, typeof c[0] === 'function' ? c[0]() : c[0])).join('')}</row>`];
+    const rows = [`<row r="1" ht="20" customHeight="1">${cols.map((c, k) => str(L(k)+1, 1, typeof c[0] === 'function' ? c[0]() : c[0])).join('')}</row>`];
     for (let n = 0; n < data.length; n++){
       if (n % 500 === 0) await this.breathe();
       const s = data[n], r = n + 2;
-      rows.push(`<row r="${r}">${this.cols.map(([, , style, val], k) => {
+      rows.push(`<row r="${r}">${cols.map(([, , style, val], k) => {
         const v = val(s, n, t0);
         return style === 6 ? str(L(k)+r, style, v) : `<c r="${L(k)}${r}" s="${style}"><v>${v}</v></c>`;
       }).join('')}</row>`);
@@ -2279,7 +2293,7 @@ const Xlsx = {
       `<dimension ref="${ref}"/>` +
       '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
       '<sheetFormatPr defaultRowHeight="15"/>' +
-      `<cols>${this.cols.map((c, k) => `<col min="${k+1}" max="${k+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols>` +
+      `<cols>${cols.map((c, k) => `<col min="${k+1}" max="${k+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols>` +
       `<sheetData>${rows.join('')}</sheetData><autoFilter ref="${ref}"/></worksheet>`;
   },
   async files(data){
@@ -2299,7 +2313,7 @@ const Xlsx = {
     return {
       '[Content_Types].xml': `<Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/></Types>`,
       '_rels/.rels': `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-      'xl/workbook.xml': `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Curve Data" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Curve Data'!$A$1:$I$${data.length+1}</definedName></definedNames></workbook>`,
+      'xl/workbook.xml': `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Curve Data" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Curve Data'!$A$1:$${String.fromCharCode(64 + this.columns(data).length)}$${data.length+1}</definedName></definedNames></workbook>`,
       'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
       'xl/styles.xml': styles,
       'xl/worksheets/sheet1.xml': await this.sheet(data)
@@ -2505,6 +2519,13 @@ const Charger = {
 
   get reason(){ return this.why ? this.why() : ''; },
   get running(){ return ['starting','charging','stopping'].includes(this.state); },
+  /* Tahap yang dicatat pada tiap data grafik, untuk kolom "Tahap Charger" di export. Kosong di luar Mode Charger. */
+  stage(){
+    if (!this.open) return '';
+    if (this.state === 'charging') return this.trk ? (this.trk.phase === 'rest' ? 'rest' : 'trickle') : this.pre ? 'pre' : 'normal';
+    if (this.state === 'stopping') return this.endOk ? 'cut' : 'stop';
+    return { starting:'start', done:'cut', stopped:'stop' }[this.state] || 'ready';
+  },
 
   cfg(){
     const custom = $('chCells').value === 'custom';
@@ -2551,7 +2572,7 @@ const Charger = {
     $('chgStatus').hidden = $('chgSetup').hidden = false;
     $('viewBtn').hidden = true; this.label();
     $('win').value = '900'; Chart.setDetail(false);
-    View.set(true, false);
+    View.set(!HP, false);                 // HP memakai tata letak penuh: dua panel ringkas tidak memuat charger
     this.paint();
   },
   async exit(){
@@ -2948,6 +2969,7 @@ const Charger = {
   },
   async finish(why, ok, alarm = true, watchRemoval = true){
     if (this.state !== 'charging') return;
+    this.endOk = ok;
     this.state = 'stopping';
     if (this.trk){ this.trk = null; watchRemoval = false; }   // saat trickle tegangan belum bisa dipakai menebak pencabutan
     const vStop = this.last?.v || 0;
@@ -3190,6 +3212,22 @@ const Charger = {
     };
     this.showProfiles();
   },
+  /* HP: tombol Mode Charger disembunyikan. Dibuka dengan +0.1 lalu -0.1 pada V-SET, tiga kali berturut-turut
+     (jeda antar tekan paling lama 2 detik). Tombol langkah hanya mengisi kotak, jadi tidak ada yang terkirim ke modul. */
+  secretEntry(){
+    let n = 0, last = 0;
+    document.querySelector('.steps[data-for="vset"]').addEventListener('click', e => {
+      const step = Number(e.target.dataset.step);
+      if (!step || this.open) return;
+      const now = Date.now();
+      if (now - last > 2000) n = 0;
+      last = now;
+      n = step === (n % 2 ? -0.1 : 0.1) ? n + 1 : step === 0.1 ? 1 : 0;
+      if (n < 6) return;
+      n = 0; clearDirty('vset'); if (S.regs) render(S.regs);
+      $('polDlg').showModal();
+    });
+  },
   init(){
     try { this.backup = JSON.parse(localStorage.getItem(BACKUP_KEY)); } catch {}
     try {
@@ -3204,6 +3242,7 @@ const Charger = {
     for (const id of CHG_SAVE){ $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); }
     this.initProfiles(changed);
     $('chgBtn').onclick = () => { if (this.open) this.exit(); else $('polDlg').showModal(); };
+    if (HP) this.secretEntry();
     $('polNo').onclick = () => $('polDlg').close();
     $('trkNo').onclick = () => $('trkDlg').close('no');
     $('trkYes').onclick = () => $('trkDlg').close('yes');
