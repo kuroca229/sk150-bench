@@ -7,6 +7,8 @@ CH340C atau JDY-31 yang sudah dipasangkan. Semua fitur, termasuk Mode Charger.
 
 **Trickle pra-cas paksa** (sel terlalu kosong atau BMS memutus): tekan MULAI CHARGE 3 kali saat tegangan di bawah batas minimal, lalu setujui peringatannya. Baterai diisi arus kecil (sekitar 50 mA), dicek berkala dengan output OFF, lalu charge normal berjalan setelah tegangan pulih. Paling lama 30 menit. Tidak tersedia untuk pilihan Custom. Awasi baterai selama proses.
 
+**Koreksi baca arus**: bila arus yang terbaca berbeda dari alat ukur, isi selisihnya di ⚙ Pengaturan → Koreksi (mA) = angka alat ukur − angka modul. Default 0. Berlaku untuk tampilan, grafik, export, dan Mode Charger; setelan arus (I-SET) serta Output Ah/Wh dari modul tidak diubah.
+
 ## HP Android (Chrome 138 atau lebih baru)
 JDY-31 yang sudah dipasangkan di setelan Bluetooth. Kontrol dan monitoring saja. Halaman harus dibuka dari alamat https (GitHub Pages).
 

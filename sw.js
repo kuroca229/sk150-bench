@@ -1,7 +1,7 @@
 /* Membuat aplikasi bisa dibuka tanpa internet.
    File aplikasi: ambil versi terbaru dari jaringan, pakai salinan bila jaringan tidak ada atau lambat.
    Font: pakai salinan dulu. */
-const CACHE = 'sk150-v36';
+const CACHE = 'sk150-v37';
 const APP = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bangers&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
